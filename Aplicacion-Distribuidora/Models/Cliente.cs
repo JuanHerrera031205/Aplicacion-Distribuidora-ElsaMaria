@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
-using System.Windows.Controls;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Aplicacion_Distribuidora.Models
 {
@@ -14,9 +13,18 @@ namespace Aplicacion_Distribuidora.Models
         public string Telefono { get; set; }
         public string DNI { get; set; }
         public string FormaDePago { get; set; }
+        // Deuda en cuenta corriente. Se guarda para consultarla rápido (lista de Clientes), pero nunca
+        // se suma ni se resta a mano: se recalcula desde los pedidos cada vez que cambia (ServicioPagos.RecalcularSaldo)
         public decimal Saldo { get; set; }
 
+        // false: dado de baja. No aparece en las listas ni se le pueden registrar pedidos,
+        // pero se conservan sus pedidos y pagos (igual que con los productos)
+        public bool Activo { get; set; } = true;
+
+        // Para mostrar en pantalla (no se guarda en la base): distingue a dos clientes con el mismo nombre
+        [NotMapped]
+        public string NombreCompleto => $"{Nombre} {Apellido}";
+
         public ICollection<Pedido> Pedidos { get; set; }
-        public ICollection<Pago> Pagos { get; set; }
     }
 }

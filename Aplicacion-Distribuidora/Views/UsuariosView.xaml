@@ -1,0 +1,156 @@
+<UserControl x:Class="Aplicacion_Distribuidora.Views.UsuariosView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vistas="clr-namespace:Aplicacion_Distribuidora.Views">
+
+    <!-- Cuentas del programa (solo para administradores): alta, modificación, rol, bajas -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Background="#25282C" Margin="20" MaxWidth="1000">
+
+        <TextBlock Text="Usuarios" Style="{StaticResource TituloPantalla}"/>
+
+        <!-- Formulario -->
+        <Border Style="{StaticResource Tarjeta}">
+            <StackPanel>
+                <TextBlock x:Name="TxtTituloFormulario" Text="Nueva cuenta" Style="{StaticResource TituloSeccion}"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Nombre" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtNombre" Style="{StaticResource CampoTexto}" MaxLength="50"
+                                 vistas:FiltroEntrada.Tipo="Letras"/>
+                        <TextBlock x:Name="ErrNombre" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Apellido" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtApellido" Style="{StaticResource CampoTexto}" MaxLength="50"
+                                 vistas:FiltroEntrada.Tipo="Letras"/>
+                        <TextBlock x:Name="ErrApellido" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="DNI (solo números)" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtDNI" Style="{StaticResource CampoTexto}" MaxLength="8"
+                                 vistas:FiltroEntrada.Tipo="Digitos"/>
+                        <TextBlock x:Name="ErrDNI" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Usuario (para iniciar sesión)" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtUsuario" Style="{StaticResource CampoTexto}" MaxLength="50"/>
+                        <TextBlock x:Name="ErrUsuario" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Rol" Style="{StaticResource EtiquetaCampo}"/>
+                        <!-- Tag: el valor guardado en la base -->
+                        <ComboBox x:Name="CmbRol" Height="40" FontSize="14">
+                            <ComboBoxItem Content="Vendedor (sin Administración)" Tag="Vendedor"/>
+                            <ComboBoxItem Content="Administrador (ve Reportes y Usuarios)" Tag="Administrador"/>
+                        </ComboBox>
+                        <TextBlock x:Name="ErrRol" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Contraseña" Style="{StaticResource EtiquetaCampo}"/>
+                        <PasswordBox x:Name="TxtContrasena" Style="{StaticResource CampoContrasena}" MaxLength="100"/>
+                        <TextBlock x:Name="ErrContrasena" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Repetir contraseña" Style="{StaticResource EtiquetaCampo}"/>
+                        <PasswordBox x:Name="TxtContrasenaRepetida" Style="{StaticResource CampoContrasena}" MaxLength="100"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtAyudaContrasena" Grid.Column="2"
+                               Foreground="#A9A59D" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="Mínimo 6 caracteres. Se guarda cifrada: nadie puede verla, ni siquiera un administrador."/>
+                </Grid>
+
+                <TextBlock x:Name="TxtMensaje" FontSize="13" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed"/>
+
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="200"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="BtnCancelar" Grid.Column="1" Content="Limpiar" Margin="0,0,10,0"
+                            Style="{StaticResource BotonPeligro}" Click="BtnCancelar_Click"/>
+                    <Button x:Name="BtnGuardar" Grid.Column="2" Content="✔ Crear cuenta"
+                            Style="{StaticResource BotonPrincipal}" Click="BtnGuardar_Click"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Cuentas -->
+        <Border Style="{StaticResource Tarjeta}" Margin="0,15,0,0">
+            <StackPanel>
+                <TextBlock Text="Cuentas" Style="{StaticResource TituloSeccion}"/>
+                <TextBlock Text="Las cuentas no se borran (sus pedidos las necesitan): se dan de baja y dejan de poder iniciar sesión."
+                           Foreground="#A9A59D" FontSize="13" Margin="0,-6,0,10" TextWrapping="Wrap"/>
+
+                <DataGrid x:Name="DgUsuarios"
+                          RowStyle="{StaticResource FilaConBajas}"
+                          Background="#30343A"
+                          Foreground="#CFCAC1"
+                          BorderBrush="#8FB3A6"
+                          BorderThickness="1"
+                          RowBackground="#30343A"
+                          AlternatingRowBackground="#3B4047"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          MaxHeight="360">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Usuario" Binding="{Binding Usuario}" Width="130"/>
+                        <DataGridTextColumn Header="Nombre" Binding="{Binding NombreCompleto}" Width="*" MinWidth="160"/>
+                        <DataGridTextColumn Header="DNI" Binding="{Binding DNI}" Width="90"/>
+                        <DataGridTextColumn Header="Rol" Binding="{Binding Rol}" Width="120"/>
+                        <DataGridTemplateColumn Width="Auto">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <StackPanel Orientation="Horizontal" Style="{StaticResource SoloSiActivo}">
+                                            <Button Content="Modificar" Margin="0,0,6,0"
+                                                    Style="{StaticResource BotonFila}"
+                                                    Foreground="#8FB3A6" BorderBrush="#8FB3A6"
+                                                    Click="BtnModificar_Click"/>
+                                            <Button Content="Dar de baja"
+                                                    Style="{StaticResource BotonFila}"
+                                                    Click="BtnDarDeBaja_Click"/>
+                                        </StackPanel>
+                                        <StackPanel Style="{StaticResource SoloSiDadoDeBaja}">
+                                            <Button Content="Reactivar"
+                                                    Style="{StaticResource BotonFila}"
+                                                    Foreground="#A8C08A" BorderBrush="#A8C08A"
+                                                    Click="BtnReactivar_Click"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+    </ScrollViewer>
+</UserControl>

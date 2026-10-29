@@ -1,0 +1,207 @@
+﻿<UserControl x:Class="Aplicacion_Distribuidora.Views.RegistrarClienteView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vistas="clr-namespace:Aplicacion_Distribuidora.Views">
+
+    <UserControl.Resources>
+        <!-- ErrorCampo está en App.xaml: lo usan también otros formularios -->
+        <Style x:Key="Subtitulo" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A9A59D"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,14,0,8"/>
+        </Style>
+
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Background="#25282C" Margin="20" MaxWidth="1000">
+
+        <!-- Título -->
+        <TextBlock Text="Registrar Cliente" Style="{StaticResource TituloPantalla}"/>
+
+        <!-- Formulario -->
+        <Border Style="{StaticResource Tarjeta}">
+            <StackPanel>
+                <TextBlock x:Name="TxtTituloFormulario" Text="Datos del cliente" Style="{StaticResource TituloSeccion}"/>
+
+                <!-- Datos personales -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Nombre" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtNombre" Style="{StaticResource CampoTexto}" MaxLength="50"
+                                 vistas:FiltroEntrada.Tipo="Letras"/>
+                        <TextBlock x:Name="ErrNombre" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Apellido" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtApellido" Style="{StaticResource CampoTexto}" MaxLength="50"
+                                 vistas:FiltroEntrada.Tipo="Letras"/>
+                        <TextBlock x:Name="ErrApellido" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="DNI (solo números)" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtDNI" Style="{StaticResource CampoTexto}" MaxLength="8"
+                                 vistas:FiltroEntrada.Tipo="Digitos"/>
+                        <TextBlock x:Name="ErrDNI" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Teléfono: país, celular, código de área y número -->
+                <TextBlock Text="TELÉFONO" Style="{StaticResource Subtitulo}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="130"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Código de país fijo: los teléfonos son siempre de Argentina -->
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="País" Style="{StaticResource EtiquetaCampo}"/>
+                        <Border Height="40" Background="#2B2E33" BorderBrush="#3B4047"
+                                BorderThickness="1" CornerRadius="4"
+                                ToolTip="Los teléfonos se guardan con el código de Argentina (+54)">
+                            <TextBlock Text="Argentina  +54" FontSize="14" Foreground="#E6E1D8"
+                                       VerticalAlignment="Center" Margin="12,0"/>
+                        </Border>
+                    </StackPanel>
+
+                    <CheckBox x:Name="ChkCelular" Grid.Column="1"
+                              Content="Celular" IsChecked="True"
+                              Style="{StaticResource Casilla}"
+                              VerticalAlignment="Top" Margin="4,34,16,0"
+                              ToolTip="En Argentina, los celulares llevan un 9 después del +54"
+                              Checked="Telefono_Cambio" Unchecked="Telefono_Cambio"/>
+
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="Cód. de área" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtArea" Style="{StaticResource CampoTexto}" MaxLength="4"
+                                 vistas:FiltroEntrada.Tipo="Digitos"
+                                 ToolTip="Sin el 0. Ej: 381 (Tucumán), 11 (Buenos Aires), 351 (Córdoba)"
+                                 TextChanged="Telefono_Cambio"/>
+                        <TextBlock x:Name="ErrArea" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3">
+                        <TextBlock Text="Número" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtTelNumero" Style="{StaticResource CampoTexto}"
+                                 vistas:FiltroEntrada.Tipo="Digitos"
+                                 ToolTip="Sin el 15. Se separa solo con un guion."
+                                 TextChanged="TxtTelNumero_TextChanged"/>
+                        <TextBlock x:Name="ErrTelefono" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock x:Name="TxtVistaTelefono" Foreground="#8FAFC4" FontSize="13" Margin="0,6,0,0"/>
+
+                <!-- Dirección -->
+                <TextBlock Text="DIRECCIÓN" Style="{StaticResource Subtitulo}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="110"/>
+                        <ColumnDefinition Width="80"/>
+                        <ColumnDefinition Width="80"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Calle" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtCalle" Style="{StaticResource CampoTexto}" MaxLength="60"
+                                 vistas:FiltroEntrada.Tipo="Calle"/>
+                        <TextBlock x:Name="ErrCalle" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Altura" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtAltura" Style="{StaticResource CampoTexto}" MaxLength="5"
+                                 vistas:FiltroEntrada.Tipo="Digitos"/>
+                        <TextBlock x:Name="ErrNumero" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="Piso" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtPiso" Style="{StaticResource CampoTexto}" MaxLength="3"
+                                 vistas:FiltroEntrada.Tipo="Digitos" ToolTip="Opcional"/>
+                        <TextBlock x:Name="ErrPiso" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3">
+                        <TextBlock Text="Depto" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtDepto" Style="{StaticResource CampoTexto}" MaxLength="4"
+                                 vistas:FiltroEntrada.Tipo="Alfanumerico" ToolTip="Opcional"/>
+                        <TextBlock x:Name="ErrDepto" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Localidad" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtLocalidad" Style="{StaticResource CampoTexto}" MaxLength="50"
+                                 vistas:FiltroEntrada.Tipo="Letras"/>
+                        <TextBlock x:Name="ErrLocalidad" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Provincia" Style="{StaticResource EtiquetaCampo}"/>
+                        <ComboBox x:Name="CmbProvincia" Height="40" FontSize="14" MaxDropDownHeight="300"/>
+                        <TextBlock x:Name="ErrProvincia" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Tipo de cliente" Style="{StaticResource EtiquetaCampo}"/>
+                        <!-- Tag: valor que se guarda en la base -->
+                        <ComboBox x:Name="CmbFormaPago" Height="40" FontSize="14">
+                            <ComboBoxItem Content="Contado" Tag="Contado"/>
+                            <ComboBoxItem Content="Cuenta corriente" Tag="CuentaCorriente"/>
+                        </ComboBox>
+                        <TextBlock x:Name="ErrTipo" Style="{StaticResource ErrorCampo}"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="200"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock x:Name="TxtMensaje"
+                               Grid.Column="0"
+                               FontSize="13"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center"
+                               Visibility="Collapsed"/>
+
+                    <Button x:Name="BtnCancelar"
+                            Grid.Column="1"
+                            Content="Limpiar"
+                            Style="{StaticResource BotonPeligro}"
+                            Margin="0,0,10,0"
+                            Click="BtnCancelar_Click"/>
+
+                    <Button x:Name="BtnGuardar"
+                            Grid.Column="2"
+                            Content="✔ Guardar cliente"
+                            Style="{StaticResource BotonPrincipal}"
+                            Click="BtnGuardar_Click"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+    </ScrollViewer>
+</UserControl>

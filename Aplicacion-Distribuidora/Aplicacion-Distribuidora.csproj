@@ -4,7 +4,9 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>Aplicacion_Distribuidora</RootNamespace>
-    <Nullable>enable</Nullable>
+    <!-- "annotations": sin avisos de "posible nulo" (tapaban los importantes), pero los textos siguen siendo
+         obligatorios para la base de datos, como hasta ahora -->
+    <Nullable>annotations</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>favicon.ico</ApplicationIcon>
@@ -12,6 +14,12 @@
 
   <ItemGroup>
     <Resource Include="favicon.ico" />
+  </ItemGroup>
+
+  <!-- Datos de conexión de esta PC: se copian junto al programa (ver Data/ConfiguracionApp.cs) -->
+  <ItemGroup>
+    <None Update="configuracion.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="configuracion.ejemplo.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

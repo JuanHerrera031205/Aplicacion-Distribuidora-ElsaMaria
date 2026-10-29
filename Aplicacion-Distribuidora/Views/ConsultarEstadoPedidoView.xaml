@@ -1,0 +1,329 @@
+﻿<UserControl x:Class="Aplicacion_Distribuidora.Views.ConsultarEstadoPedidoView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <!-- Filtros por estado: botones tipo "pestaña" que muestran cuántos pedidos hay en cada estado -->
+        <Style x:Key="FiltroEstado" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="FiltroEstado"/>
+            <Setter Property="Foreground" Value="#CFCAC1"/>
+            <Setter Property="Background" Value="#30343A"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Fondo"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="#3B4047"
+                                BorderThickness="1"
+                                CornerRadius="16"
+                                Padding="14,6">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fondo" Property="Background" Value="#3B4047"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Fondo" Property="Background" Value="#8FB3A6"/>
+                                <Setter TargetName="Fondo" Property="BorderBrush" Value="#8FB3A6"/>
+                                <Setter Property="Foreground" Value="#25282C"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Etiqueta" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A9A59D"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,8,0,1"/>
+        </Style>
+
+        <Style x:Key="Dato" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#E6E1D8"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="#25282C" Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Título -->
+        <TextBlock Grid.Row="0"
+                   Text="Estado e Historial de Pedidos"
+                   FontSize="24" FontWeight="Bold"
+                   Foreground="#8FB3A6"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,20"/>
+
+        <!-- Filtros por estado (el texto con la cantidad se completa desde el código) -->
+        <WrapPanel Grid.Row="1" Margin="0,0,0,7">
+            <RadioButton x:Name="FiltroPendientes" Tag="Pendientes" Style="{StaticResource FiltroEstado}"
+                         IsChecked="True" Checked="Filtro_Checked"/>
+            <RadioButton x:Name="FiltroRegistrado" Tag="Registrado" Style="{StaticResource FiltroEstado}"
+                         Checked="Filtro_Checked"/>
+            <RadioButton x:Name="FiltroEnPreparacion" Tag="EnPreparacion" Style="{StaticResource FiltroEstado}"
+                         Checked="Filtro_Checked"/>
+            <RadioButton x:Name="FiltroEnDistribucion" Tag="EnDistribucion" Style="{StaticResource FiltroEstado}"
+                         Checked="Filtro_Checked"/>
+            <RadioButton x:Name="FiltroEntregado" Tag="Entregado" Style="{StaticResource FiltroEstado}"
+                         Checked="Filtro_Checked"/>
+            <RadioButton x:Name="FiltroCancelado" Tag="Cancelado" Style="{StaticResource FiltroEstado}"
+                         Checked="Filtro_Checked"/>
+            <RadioButton x:Name="FiltroTodos" Tag="Todos" Style="{StaticResource FiltroEstado}"
+                         Checked="Filtro_Checked"/>
+        </WrapPanel>
+
+        <!-- Buscador: filtra la lista mientras se escribe -->
+        <Grid Grid.Row="2" Margin="0,0,0,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="120"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0" Margin="0,0,10,0">
+                <TextBox x:Name="TxtBuscar"
+                         Height="40" Padding="10"
+                         FontSize="14"
+                         Background="#30343A"
+                         Foreground="#CFCAC1"
+                         BorderBrush="#8FB3A6"
+                         BorderThickness="1"
+                         TextChanged="TxtBuscar_TextChanged"/>
+
+                <!-- Texto de ayuda: se muestra solo cuando el buscador está vacío -->
+                <TextBlock Text="Buscar por N° de pedido o cliente..."
+                           FontSize="14"
+                           Foreground="#7A766F"
+                           Margin="13,0,0,0"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=TxtBuscar}" Value="">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+
+            <Button Grid.Column="1"
+                    Content="↻ Actualizar"
+                    Style="{StaticResource BotonPrincipal}"
+                    Click="BtnActualizar_Click"/>
+
+            <!-- Pedidos "En distribución" en papel, para el repartidor -->
+            <Button Grid.Column="2"
+                    Content="🚚 Hoja de reparto"
+                    Margin="10,0,0,0"
+                    Style="{StaticResource BotonPeligro}" Foreground="#8FB3A6" BorderBrush="#8FB3A6"
+                    Click="BtnHojaReparto_Click"/>
+        </Grid>
+
+        <!-- Lista de pedidos (izquierda) y detalle del pedido elegido (derecha) -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="380"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="380"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <DataGrid x:Name="DgPedidos"
+                          Background="#30343A"
+                          Foreground="#CFCAC1"
+                          BorderBrush="#8FB3A6"
+                          BorderThickness="1"
+                          RowBackground="#30343A"
+                          AlternatingRowBackground="#3B4047"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserResizeColumns="True"
+                          SelectionChanged="DgPedidos_SelectionChanged">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="Cursor" Value="Hand"/>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="N°" Binding="{Binding Id}" Width="60"/>
+                        <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="*" MinWidth="140"/>
+                        <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="120"/>
+                        <DataGridTextColumn Header="Entrega" Binding="{Binding TipoEntrega, Converter={StaticResource TextoPantalla}}" Width="80"/>
+                        <DataGridTextColumn Header="Tipo de cliente" Binding="{Binding FormaDePago, Converter={StaticResource TextoPantalla}}" Width="120"/>
+                        <DataGridTemplateColumn Header="Estado" Width="130" SortMemberPath="OrdenEstado">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding EstadoTexto}"
+                                               Foreground="{Binding ColorEstado}"
+                                               FontWeight="Bold"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Pago" Binding="{Binding PagoTexto}" Width="90"/>
+                        <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=\{0:C\}}" Width="110"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock x:Name="TxtListaVacia"
+                           Text="No hay pedidos para mostrar."
+                           Foreground="#7A766F"
+                           FontSize="14"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False"
+                           Visibility="Collapsed"/>
+            </Grid>
+
+            <!-- Detalle -->
+            <Border Grid.Column="2"
+                    Background="#30343A"
+                    BorderBrush="#8FB3A6"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <Grid>
+                    <TextBlock x:Name="TxtSinSeleccion"
+                               Text="Elegí un pedido de la lista para ver su detalle."
+                               Foreground="#7A766F"
+                               FontSize="14"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"
+                               Margin="30"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+
+                    <Grid x:Name="PanelDetalle" Visibility="Collapsed" Margin="18">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock x:Name="TxtNroPedido"
+                                               DockPanel.Dock="Left"
+                                               Foreground="#8FB3A6"
+                                               FontSize="18"
+                                               FontWeight="Bold"/>
+                                    <TextBlock x:Name="TxtEstado"
+                                               FontSize="14"
+                                               FontWeight="Bold"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"/>
+                                </DockPanel>
+
+                                <TextBlock Text="Cliente" Style="{StaticResource Etiqueta}"/>
+                                <TextBlock x:Name="TxtCliente" Style="{StaticResource Dato}"/>
+
+                                <TextBlock Text="Teléfono" Style="{StaticResource Etiqueta}"/>
+                                <TextBlock x:Name="TxtTelefono" Style="{StaticResource Dato}"/>
+
+                                <TextBlock Text="Dirección" Style="{StaticResource Etiqueta}"/>
+                                <TextBlock x:Name="TxtDireccion" Style="{StaticResource Dato}"/>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Fecha" Style="{StaticResource Etiqueta}"/>
+                                        <TextBlock x:Name="TxtFecha" Style="{StaticResource Dato}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Entrega" Style="{StaticResource Etiqueta}"/>
+                                        <TextBlock x:Name="TxtTipoEntrega" Style="{StaticResource Dato}"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Tipo de cliente" Style="{StaticResource Etiqueta}"/>
+                                        <TextBlock x:Name="TxtFormaPago" Style="{StaticResource Dato}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Pago" Style="{StaticResource Etiqueta}"/>
+                                        <TextBlock x:Name="TxtPago" Style="{StaticResource Dato}"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="Vendedor" Style="{StaticResource Etiqueta}"/>
+                                <TextBlock x:Name="TxtVendedor" Style="{StaticResource Dato}"/>
+
+                                <TextBlock Text="Productos" Style="{StaticResource Etiqueta}" Margin="0,14,0,4"/>
+                                <DataGrid x:Name="DgDetalles"
+                                          Background="#30343A"
+                                          Foreground="#CFCAC1"
+                                          BorderBrush="#3B4047"
+                                          BorderThickness="1"
+                                          RowBackground="#30343A"
+                                          AlternatingRowBackground="#3B4047"
+                                          AutoGenerateColumns="False"
+                                          IsReadOnly="True"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Producto" Binding="{Binding Producto.NombreCompleto}" Width="*"/>
+                                        <DataGridTextColumn Header="Cant." Binding="{Binding Cantidad}" Width="50"/>
+                                        <DataGridTextColumn Header="Subtotal" Binding="{Binding Subtotal, StringFormat=\{0:C\}}" Width="100"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <TextBlock x:Name="TxtTotal"
+                                           Foreground="#A8C08A"
+                                           FontSize="18"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Right"
+                                           Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Acciones -->
+                        <StackPanel Grid.Row="1" Margin="0,14,0,0">
+                            <Button x:Name="BtnAvanzar"
+                                    Style="{StaticResource BotonPrincipal}"
+                                    Click="BtnAvanzar_Click"/>
+                            <Button x:Name="BtnCancelarPedido"
+                                    Content="Cancelar pedido"
+                                    Style="{StaticResource BotonPeligro}"
+                                    Margin="0,8,0,0"
+                                    Click="BtnCancelarPedido_Click"/>
+                            <TextBlock x:Name="TxtSinAcciones"
+                                       Margin="0,8,0,0"
+                                       Foreground="#7A766F"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center"/>
+                            <!-- Se puede imprimir en cualquier estado (también entregados o cancelados) -->
+                            <Button x:Name="BtnComprobante"
+                                    Content="🖨 Imprimir comprobante"
+                                    Style="{StaticResource BotonPeligro}" Foreground="#8FB3A6" BorderBrush="#8FB3A6"
+                                    Margin="0,8,0,0"
+                                    Click="BtnComprobante_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

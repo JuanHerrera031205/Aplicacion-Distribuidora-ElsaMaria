@@ -1,0 +1,146 @@
+<UserControl x:Class="Aplicacion_Distribuidora.Views.FichaClienteView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Estado de cuenta de un cliente: se abre desde la lista de Clientes -->
+    <UserControl.Resources>
+        <Style x:Key="Etiqueta" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A9A59D"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,8,0,1"/>
+        </Style>
+        <Style x:Key="Dato" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#E6E1D8"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="TituloTotal" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A9A59D"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="Total" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Background="#25282C" Margin="20" MaxWidth="1100">
+
+        <!-- Encabezado: volver a la lista y nombre del cliente -->
+        <Grid Margin="0,0,0,20">
+            <Button x:Name="BtnVolver" Content="← Volver a Clientes" HorizontalAlignment="Left" Width="170"
+                    Style="{StaticResource BotonPeligro}" Foreground="#8FB3A6" BorderBrush="#8FB3A6"
+                    Click="BtnVolver_Click"/>
+            <TextBlock x:Name="TxtTitulo" Style="{StaticResource TituloPantalla}" Margin="0"/>
+        </Grid>
+
+        <!-- Datos y totales -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Tarjeta}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="Datos" Style="{StaticResource TituloSeccion}" Margin="0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="DNI" Style="{StaticResource Etiqueta}"/>
+                            <TextBlock x:Name="TxtDni" Style="{StaticResource Dato}"/>
+                            <TextBlock Text="Teléfono" Style="{StaticResource Etiqueta}"/>
+                            <TextBlock x:Name="TxtTelefono" Style="{StaticResource Dato}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Tipo de cliente" Style="{StaticResource Etiqueta}"/>
+                            <TextBlock x:Name="TxtTipo" Style="{StaticResource Dato}"/>
+                            <TextBlock Text="Estado" Style="{StaticResource Etiqueta}"/>
+                            <TextBlock x:Name="TxtActivo" Style="{StaticResource Dato}"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="Dirección" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtDireccion" Style="{StaticResource Dato}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource Tarjeta}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="Compró" Style="{StaticResource TituloTotal}"/>
+                    <TextBlock x:Name="TxtComprado" Style="{StaticResource Total}" Foreground="#8FB3A6"/>
+                    <TextBlock x:Name="TxtCantidadPedidos" Foreground="#7A766F" FontSize="12" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Tarjeta}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="Pagó" Style="{StaticResource TituloTotal}"/>
+                    <TextBlock x:Name="TxtPagado" Style="{StaticResource Total}" Foreground="#A8C08A"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Debe" Style="{StaticResource TituloTotal}"/>
+                    <TextBlock x:Name="TxtDebe" Style="{StaticResource Total}" Foreground="#CC8B7E"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Pedidos -->
+        <Border Style="{StaticResource Tarjeta}" Margin="0,15,0,0">
+            <StackPanel>
+                <TextBlock Text="Pedidos" Style="{StaticResource TituloSeccion}"/>
+                <Grid MinHeight="80">
+                    <DataGrid x:Name="DgPedidos"
+                              Background="#30343A" Foreground="#CFCAC1" BorderBrush="#8FB3A6" BorderThickness="1"
+                              RowBackground="#30343A" AlternatingRowBackground="#3B4047"
+                              AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="300">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="N°" Binding="{Binding Id}" Width="60"/>
+                            <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="125"/>
+                            <DataGridTextColumn Header="Estado" Binding="{Binding Estado, Converter={StaticResource TextoPantalla}}" SortMemberPath="OrdenEstado" Width="*" MinWidth="120"/>
+                            <DataGridTextColumn Header="Entrega" Binding="{Binding TipoEntrega, Converter={StaticResource TextoPantalla}}" Width="80"/>
+                            <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=\{0:C\}}" Width="110"/>
+                            <DataGridTextColumn Header="Pagado" Binding="{Binding Cobrado, StringFormat=\{0:C\}}" Width="110"/>
+                            <DataGridTextColumn Header="Falta" Binding="{Binding Falta, StringFormat=\{0:C\}}" Width="110"/>
+                            <DataGridTextColumn Header="Pago" Binding="{Binding PagoTexto}" Width="90"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="TxtSinPedidos" Text="Este cliente todavía no tiene pedidos."
+                               Style="{StaticResource TextoVacio}" Visibility="Collapsed"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Pagos -->
+        <Border Style="{StaticResource Tarjeta}" Margin="0,15,0,0">
+            <StackPanel>
+                <TextBlock Text="Pagos" Style="{StaticResource TituloSeccion}"/>
+                <Grid MinHeight="80">
+                    <DataGrid x:Name="DgPagos"
+                              RowStyle="{StaticResource FilaPagoAnulado}"
+                              Background="#30343A" Foreground="#CFCAC1" BorderBrush="#8FB3A6" BorderThickness="1"
+                              RowBackground="#30343A" AlternatingRowBackground="#3B4047"
+                              AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="300">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="125"/>
+                            <DataGridTextColumn Header="Pedido N°" Binding="{Binding PedidoId}" Width="90"/>
+                            <DataGridTextColumn Header="Método" Binding="{Binding MetodoPago}" Width="*" MinWidth="120"/>
+                            <DataGridTextColumn Header="Importe" Binding="{Binding Importe, StringFormat=\{0:C\}}" Width="110"/>
+                            <!-- Si se canceló el pedido, el pago queda anulado (se le devolvió el dinero) -->
+                            <DataGridTextColumn Header="Devuelto el" Binding="{Binding FechaAnulacion, StringFormat=dd/MM/yyyy HH:mm}" Width="125"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="TxtSinPagos" Text="Este cliente todavía no hizo pagos."
+                               Style="{StaticResource TextoVacio}" Visibility="Collapsed"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+    </ScrollViewer>
+</UserControl>

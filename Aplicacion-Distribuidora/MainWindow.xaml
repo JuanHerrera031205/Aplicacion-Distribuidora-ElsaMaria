@@ -8,72 +8,136 @@
         WindowState="Maximized"
         >
 
-    <Grid Background="#1E1E2E">
+    <Window.Resources>
+        <!-- Estilo de los botones del menú lateral -->
+        <Style x:Key="BotonMenu" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#CFCAC1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fondo"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Margin="10,2"
+                                Padding="15,0">
+                            <ContentPresenter VerticalAlignment="Center"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fondo" Property="Background" Value="#30343A"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Estilo de los títulos de sección del menú -->
+        <Style x:Key="TituloSeccion" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#8A867E"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="25,15,0,5"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Background="#25282C">
         <Grid.RowDefinitions>
             <RowDefinition Height="60"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="0" Background="#313244">
-            <TextBlock x:Name="TxtBienvenida"
-                       Foreground="#CDD6F4"
-                       FontSize="16"
-                       VerticalAlignment="Center"
-                       Margin="20,0,0,0"/>
+        <!-- Barra superior -->
+        <Grid Grid.Row="0" Grid.ColumnSpan="2" Background="#30343A">
+            <!-- Cuenta con la que se inició sesión -->
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+                <TextBlock Text="👤" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock x:Name="TxtCuenta"
+                           Foreground="#CFCAC1"
+                           FontSize="16"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- Opciones de la cuenta: cualquiera puede cambiar su contraseña y cerrar sesión -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0">
+                <Button x:Name="BtnMiContrasena" Content="🔑 Cambiar mi contraseña" Margin="0,0,10,0"
+                        Style="{StaticResource BotonFila}" Height="32" FontSize="13"
+                        Foreground="#8FB3A6" BorderBrush="#8FB3A6"
+                        Click="BtnMiContrasena_Click"/>
+                <Button x:Name="BtnCerrarSesion" Content="Cerrar sesión"
+                        Style="{StaticResource BotonFila}" Height="32" FontSize="13"
+                        Click="BtnCerrarSesion_Click"/>
+            </StackPanel>
         </Grid>
 
-        <WrapPanel Grid.Row="1"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center">
+        <!-- Menú lateral (siempre visible) -->
+        <ScrollViewer Grid.Row="1" Grid.Column="0"
+                      Background="#1F2124"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,10,0,10">
 
-            <Button x:Name="BtnPedidos"
-                    Content="📋 Pedidos"
-                    Width="140" Height="90"
-                    Margin="15" FontSize="18"
-                    Background="#313244"
-                    Foreground="#CDD6F4"
-                    BorderThickness="0"
-                    Cursor="Hand"
-                    Click="BtnPedidos_Click"/>
+                <Button x:Name="BtnInicio" Content="🏠 Inicio" Margin="0,5,0,0"
+                        Style="{StaticResource BotonMenu}" Click="BtnInicio_Click"/>
 
-            <Button x:Name="BtnClientes"
-                    Content="👤 Clientes"
-                    Width="140" Height="90" FontSize="18"
-                    Background="#313244"
-                    Foreground="#CDD6F4"
-                    BorderThickness="0"
-                    Cursor="Hand"
-                    Click="BtnClientes_Click"/>
+                <TextBlock Text="PEDIDOS" Style="{StaticResource TituloSeccion}"/>
+                <Button x:Name="BtnRegistrarPedido" Content="📋 Registrar pedido"
+                        Style="{StaticResource BotonMenu}" Click="BtnRegistrarPedido_Click"/>
+                <!-- Estado de pedidos también es el historial: con el filtro "Todos" muestra todos los pedidos -->
+                <Button x:Name="BtnEstadoPedido" Content="🔎 Estado e historial de pedidos"
+                        Style="{StaticResource BotonMenu}" Click="BtnEstadoPedido_Click"/>
 
-            <Button x:Name="BtnStock"
-                    Content="📦 Stock"
-                    Width="140" Height="90"
-                    Margin="15" FontSize="18"
-                    Background="#313244"
-                    Foreground="#CDD6F4"
-                    BorderThickness="0"
-                    Cursor="Hand"
-                    Click="BtnStock_Click"/>
-            <Button x:Name="BtnPagos"
-                    Content="💰 Pagos"
-                    Width="140" Height="90"
-                    FontSize="18"
-                    Background="#313244"
-                    Foreground="#CDD6F4"
-                    BorderThickness="0"
-                    Cursor="Hand"
-                    Click="BtnPagos_Click"/>
+                <TextBlock Text="CLIENTES" Style="{StaticResource TituloSeccion}"/>
+                <Button x:Name="BtnClientes" Content="👤 Registrar cliente"
+                        Style="{StaticResource BotonMenu}" Click="BtnClientes_Click"/>
+                <!-- Lista de todos los clientes (con el filtro "Cuenta corriente" se ven solo esas cuentas) -->
+                <Button x:Name="BtnListaClientes" Content="👥 Clientes"
+                        Style="{StaticResource BotonMenu}" Click="BtnListaClientes_Click"/>
 
-            <Button x:Name="BtnReportes"
-                    Content="📊 Reportes"
-                    Width="140" Height="90"
-                    Margin="15" FontSize="18"
-                    Background="#313244"
-                    Foreground="#CDD6F4"
-                    BorderThickness="0"
-                    Cursor="Hand"
-                    Click="BtnReportes_Click"/>
+                <TextBlock Text="STOCK" Style="{StaticResource TituloSeccion}"/>
+                <Button x:Name="BtnRegistrarProducto" Content="📦 Registrar productos"
+                        Style="{StaticResource BotonMenu}" Click="BtnRegistrarProducto_Click"/>
+                <Button x:Name="BtnStock" Content="📊 Stock"
+                        Style="{StaticResource BotonMenu}" Click="BtnStock_Click"/>
 
-        </WrapPanel>
+                <TextBlock Text="PAGOS" Style="{StaticResource TituloSeccion}"/>
+                <Button x:Name="BtnRegistrarPago" Content="💰 Registrar pago"
+                        Style="{StaticResource BotonMenu}" Click="BtnRegistrarPago_Click"/>
+                <Button x:Name="BtnCaja" Content="💵 Caja del día"
+                        Style="{StaticResource BotonMenu}" Click="BtnCaja_Click"/>
+
+                <!-- Solo para administradores -->
+                <StackPanel x:Name="SeccionAdministracion">
+                    <TextBlock Text="ADMINISTRACIÓN" Style="{StaticResource TituloSeccion}"/>
+                    <Button x:Name="BtnReportes" Content="📈 Reportes"
+                            Style="{StaticResource BotonMenu}" Click="BtnReportes_Click"/>
+                    <Button x:Name="BtnUsuarios" Content="🔐 Usuarios"
+                            Style="{StaticResource BotonMenu}" Click="BtnUsuarios_Click"/>
+                    <Button x:Name="BtnCopias" Content="💾 Copias de seguridad"
+                            Style="{StaticResource BotonMenu}" Click="BtnCopias_Click"/>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Área de contenido: acá se muestra la opción elegida en el menú -->
+        <ContentControl x:Name="ContenidoPrincipal"
+                        Grid.Row="1" Grid.Column="1">
+            <TextBlock Text="Seleccioná una opción del menú"
+                       Foreground="#8A867E"
+                       FontSize="18"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+        </ContentControl>
     </Grid>
 </Window>

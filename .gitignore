@@ -3,3 +3,9 @@ bin/
 obj/
 *.user
 .vs/
+
+# Datos de conexión de cada PC (tiene la contraseña de MySQL). Se sube solo el modelo: configuracion.ejemplo.json
+configuracion.json
+
+# Resultados de las pruebas
+TestResults/

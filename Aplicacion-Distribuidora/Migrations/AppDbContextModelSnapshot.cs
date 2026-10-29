@@ -22,66 +22,6 @@ namespace Aplicacion_Distribuidora.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
-            modelBuilder.Entity("Aplicacion_Distribuidora.DetallePedido", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("Cantidad")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PedidoId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("PrecioUnitario")
-                        .HasColumnType("decimal(65,30)");
-
-                    b.Property<int>("ProductoId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("Subtotal")
-                        .HasColumnType("decimal(65,30)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PedidoId");
-
-                    b.HasIndex("ProductoId");
-
-                    b.ToTable("DetallesPedido");
-                });
-
-            modelBuilder.Entity("Aplicacion_Distribuidora.Models.Boleta", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("Fecha")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<bool>("Pagada")
-                        .HasColumnType("tinyint(1)");
-
-                    b.Property<int>("PedidoId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("Total")
-                        .HasColumnType("decimal(65,30)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PedidoId")
-                        .IsUnique();
-
-                    b.ToTable("Boletas");
-                });
-
             modelBuilder.Entity("Aplicacion_Distribuidora.Models.Cliente", b =>
                 {
                     b.Property<int>("Id")
@@ -90,13 +30,17 @@ namespace Aplicacion_Distribuidora.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Activo")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("Apellido")
                         .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("DNI")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
 
                     b.Property<string>("Direccion")
                         .IsRequired()
@@ -119,10 +63,13 @@ namespace Aplicacion_Distribuidora.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DNI")
+                        .IsUnique();
+
                     b.ToTable("Clientes");
                 });
 
-            modelBuilder.Entity("Aplicacion_Distribuidora.Models.Entrega", b =>
+            modelBuilder.Entity("Aplicacion_Distribuidora.Models.DetallePedido", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -133,26 +80,22 @@ namespace Aplicacion_Distribuidora.Migrations
                     b.Property<int>("Cantidad")
                         .HasColumnType("int");
 
-                    b.Property<string>("Direccion")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<DateTime>("Fecha")
-                        .HasColumnType("datetime(6)");
-
                     b.Property<int>("PedidoId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PrecioUnitario")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<int>("ProductoId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PedidoId")
-                        .IsUnique();
+                    b.HasIndex("PedidoId");
 
-                    b.ToTable("Entregas");
+                    b.HasIndex("ProductoId");
+
+                    b.ToTable("DetallesPedido");
                 });
 
             modelBuilder.Entity("Aplicacion_Distribuidora.Models.Pago", b =>
@@ -163,10 +106,13 @@ namespace Aplicacion_Distribuidora.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ClienteId")
-                        .HasColumnType("int");
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
                         .HasColumnType("datetime(6)");
 
                     b.Property<decimal>("Importe")
@@ -180,8 +126,6 @@ namespace Aplicacion_Distribuidora.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ClienteId");
 
                     b.HasIndex("PedidoId");
 
@@ -246,7 +190,8 @@ namespace Aplicacion_Distribuidora.Migrations
 
                     b.Property<string>("Codigo")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
 
                     b.Property<string>("Marca")
                         .IsRequired()
@@ -262,7 +207,13 @@ namespace Aplicacion_Distribuidora.Migrations
                     b.Property<int>("Stock")
                         .HasColumnType("int");
 
+                    b.Property<int>("StockMinimo")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
 
                     b.ToTable("Productos");
                 });
@@ -274,6 +225,9 @@ namespace Aplicacion_Distribuidora.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("Apellido")
                         .IsRequired()
@@ -297,14 +251,18 @@ namespace Aplicacion_Distribuidora.Migrations
 
                     b.Property<string>("Usuario")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Usuario")
+                        .IsUnique();
 
                     b.ToTable("Vendedores");
                 });
 
-            modelBuilder.Entity("Aplicacion_Distribuidora.DetallePedido", b =>
+            modelBuilder.Entity("Aplicacion_Distribuidora.Models.DetallePedido", b =>
                 {
                     b.HasOne("Aplicacion_Distribuidora.Models.Pedido", "Pedido")
                         .WithMany("Detalles")
@@ -315,7 +273,7 @@ namespace Aplicacion_Distribuidora.Migrations
                     b.HasOne("Aplicacion_Distribuidora.Models.Producto", "Producto")
                         .WithMany("Detalles")
                         .HasForeignKey("ProductoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Pedido");
@@ -323,43 +281,13 @@ namespace Aplicacion_Distribuidora.Migrations
                     b.Navigation("Producto");
                 });
 
-            modelBuilder.Entity("Aplicacion_Distribuidora.Models.Boleta", b =>
-                {
-                    b.HasOne("Aplicacion_Distribuidora.Models.Pedido", "Pedido")
-                        .WithOne("Boleta")
-                        .HasForeignKey("Aplicacion_Distribuidora.Models.Boleta", "PedidoId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Pedido");
-                });
-
-            modelBuilder.Entity("Aplicacion_Distribuidora.Models.Entrega", b =>
-                {
-                    b.HasOne("Aplicacion_Distribuidora.Models.Pedido", "Pedido")
-                        .WithOne("Entrega")
-                        .HasForeignKey("Aplicacion_Distribuidora.Models.Entrega", "PedidoId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Pedido");
-                });
-
             modelBuilder.Entity("Aplicacion_Distribuidora.Models.Pago", b =>
                 {
-                    b.HasOne("Aplicacion_Distribuidora.Models.Cliente", "Cliente")
-                        .WithMany("Pagos")
-                        .HasForeignKey("ClienteId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Aplicacion_Distribuidora.Models.Pedido", "Pedido")
-                        .WithMany()
+                        .WithMany("Pagos")
                         .HasForeignKey("PedidoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Cliente");
 
                     b.Navigation("Pedido");
                 });
@@ -369,13 +297,13 @@ namespace Aplicacion_Distribuidora.Migrations
                     b.HasOne("Aplicacion_Distribuidora.Models.Cliente", "Cliente")
                         .WithMany("Pedidos")
                         .HasForeignKey("ClienteId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Aplicacion_Distribuidora.Models.Vendedor", "Vendedor")
                         .WithMany("Pedidos")
                         .HasForeignKey("VendedorId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Cliente");
@@ -385,20 +313,14 @@ namespace Aplicacion_Distribuidora.Migrations
 
             modelBuilder.Entity("Aplicacion_Distribuidora.Models.Cliente", b =>
                 {
-                    b.Navigation("Pagos");
-
                     b.Navigation("Pedidos");
                 });
 
             modelBuilder.Entity("Aplicacion_Distribuidora.Models.Pedido", b =>
                 {
-                    b.Navigation("Boleta")
-                        .IsRequired();
-
                     b.Navigation("Detalles");
 
-                    b.Navigation("Entrega")
-                        .IsRequired();
+                    b.Navigation("Pagos");
                 });
 
             modelBuilder.Entity("Aplicacion_Distribuidora.Models.Producto", b =>

@@ -1,0 +1,145 @@
+﻿<UserControl x:Class="Aplicacion_Distribuidora.Views.ClientesView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Lista de todos los clientes (de contado y de cuenta corriente), con lo que debe cada uno.
+         Desde acá se modifican (se abre el formulario de Registrar cliente), eliminan o reactivan. -->
+    <Grid Background="#25282C" Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Clientes" Style="{StaticResource TituloPantalla}"/>
+
+        <Border Grid.Row="1" Style="{StaticResource Tarjeta}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <CheckBox x:Name="ChkSoloDeudores" Content="Solo los que deben" Margin="0,0,18,0"
+                                  Style="{StaticResource Casilla}" FontSize="13"
+                                  Checked="Filtro_Cambio" Unchecked="Filtro_Cambio"/>
+                        <CheckBox x:Name="ChkVerBajas" Content="Mostrar dados de baja"
+                                  Style="{StaticResource Casilla}" FontSize="13"
+                                  Checked="Filtro_Cambio" Unchecked="Filtro_Cambio"/>
+                    </StackPanel>
+                    <TextBlock Text="Clientes registrados" Style="{StaticResource TituloSeccion}"/>
+                </DockPanel>
+
+                <!-- Buscador y tipo de cliente: la lista se filtra mientras se escribe o se elige -->
+                <Grid Grid.Row="1" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="220"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0" Margin="0,0,10,0">
+                        <TextBox x:Name="TxtBuscar" Style="{StaticResource CampoTexto}" TextChanged="Filtro_Cambio"/>
+                        <TextBlock Text="Buscar por nombre, apellido o DNI..."
+                                   FontSize="14"
+                                   Foreground="#7A766F"
+                                   Margin="13,0,0,0"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=TxtBuscar}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <!-- Tag: el valor guardado en la base -->
+                    <ComboBox x:Name="CmbTipo" Grid.Column="1" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio">
+                        <ComboBoxItem Content="Todos los tipos" Tag="" IsSelected="True"/>
+                        <ComboBoxItem Content="Contado" Tag="Contado"/>
+                        <ComboBoxItem Content="Cuenta corriente" Tag="CuentaCorriente"/>
+                    </ComboBox>
+                </Grid>
+
+                <Grid Grid.Row="2">
+                    <DataGrid x:Name="DgClientes"
+                              RowStyle="{StaticResource FilaConBajas}"
+                              Background="#30343A"
+                              Foreground="#CFCAC1"
+                              BorderBrush="#8FB3A6"
+                              BorderThickness="1"
+                              RowBackground="#30343A"
+                              AlternatingRowBackground="#3B4047"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              MouseDoubleClick="DgClientes_MouseDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="110"/>
+                            <DataGridTextColumn Header="Apellido" Binding="{Binding Apellido}" Width="*" MinWidth="110"/>
+                            <DataGridTextColumn Header="DNI" Binding="{Binding DNI}" Width="85"/>
+                            <DataGridTextColumn Header="Teléfono" Binding="{Binding Telefono}" Width="140"/>
+                            <DataGridTextColumn Header="Dirección" Binding="{Binding Direccion}" Width="*" MinWidth="150"/>
+                            <DataGridTextColumn Header="Tipo de cliente" Binding="{Binding FormaDePago, Converter={StaticResource TextoPantalla}}" Width="115"/>
+                            <!-- Lo que falta pagar de sus pedidos (contado o cuenta corriente) -->
+                            <DataGridTextColumn Header="Debe" Binding="{Binding Debe, StringFormat=\{0:C\}}" Width="95"/>
+                            <!-- Ancho automático: la columna se ajusta a los botones -->
+                            <DataGridTemplateColumn Width="Auto">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <!-- La ficha (pedidos y pagos) se puede ver también de los dados de baja -->
+                                            <Button Content="Ficha" Margin="0,0,6,0"
+                                                    Style="{StaticResource BotonFila}"
+                                                    Foreground="#D9C27E" BorderBrush="#D9C27E"
+                                                    Click="BtnFicha_Click"/>
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal" Style="{StaticResource SoloSiActivo}">
+                                                <Button Content="Modificar" Margin="0,0,6,0"
+                                                        Style="{StaticResource BotonFila}"
+                                                        Foreground="#8FB3A6" BorderBrush="#8FB3A6"
+                                                        Click="BtnModificar_Click"/>
+                                                <Button Content="Eliminar"
+                                                        Style="{StaticResource BotonFila}"
+                                                        Click="BtnEliminar_Click"/>
+                                            </StackPanel>
+                                            <!-- Dado de baja: solo se puede volver a activar -->
+                                            <StackPanel Style="{StaticResource SoloSiDadoDeBaja}">
+                                                <Button Content="Reactivar"
+                                                        Style="{StaticResource BotonFila}"
+                                                        Foreground="#A8C08A" BorderBrush="#A8C08A"
+                                                        Click="BtnReactivar_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock x:Name="TxtListaVacia"
+                               Text="No hay clientes para mostrar."
+                               Style="{StaticResource TextoVacio}"
+                               Visibility="Collapsed"/>
+                </Grid>
+
+                <!-- Lo que deben los clientes de la lista -->
+                <TextBlock x:Name="TxtTotalDeuda"
+                           Grid.Row="3"
+                           Foreground="#CC8B7E"
+                           FontSize="15"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Right"
+                           Margin="0,10,0,0"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

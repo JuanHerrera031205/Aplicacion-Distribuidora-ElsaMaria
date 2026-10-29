@@ -1,4 +1,8 @@
+﻿using System.Runtime.CompilerServices;
 using System.Windows;
+
+// Las pruebas automáticas pueden usar lo marcado "internal" (por ejemplo, cambiar la base de datos)
+[assembly: InternalsVisibleTo("Aplicacion-Distribuidora.Tests")]
 
 [assembly: ThemeInfo(
     ResourceDictionaryLocation.None,            //where theme specific resource dictionaries are located

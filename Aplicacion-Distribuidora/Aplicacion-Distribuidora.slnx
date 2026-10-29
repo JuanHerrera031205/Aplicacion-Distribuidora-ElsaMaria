@@ -1,4 +1,5 @@
-<Solution>
+﻿<Solution>
   <Folder Name="/Elementos de la solución/" />
   <Project Path="Aplicacion-Distribuidora.csproj" />
+  <Project Path="../Aplicacion-Distribuidora.Tests/Aplicacion-Distribuidora.Tests.csproj" />
 </Solution>

@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Aplicacion_Distribuidora.Models
 {
@@ -16,10 +16,13 @@ namespace Aplicacion_Distribuidora.Models
         public int ClienteId { get; set; }
         public int VendedorId { get; set; }
 
+        // Para ordenar las tablas por estado siguiendo el recorrido del pedido (no se guarda en la base)
+        [NotMapped]
+        public int OrdenEstado => Services.ServicioPedidos.OrdenEstado(Estado);
+
         public Cliente Cliente { get; set; }
         public Vendedor Vendedor { get; set; }
         public ICollection<DetallePedido> Detalles { get; set; }
-        public Boleta Boleta { get; set; }
-        public Entrega Entrega { get; set; }
+        public ICollection<Pago> Pagos { get; set; }
     }
 }

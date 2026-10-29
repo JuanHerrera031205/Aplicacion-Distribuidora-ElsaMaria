@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text;
 
 namespace Aplicacion_Distribuidora.Models
@@ -13,7 +14,25 @@ namespace Aplicacion_Distribuidora.Models
         public string Categoria { get; set; }
         public decimal Precio { get; set; }
         public int Stock { get; set; }
+
+        // Cuando el stock llega a este número (o menos) se avisa que se está por acabar. 0 = solo avisar sin stock.
+        public int StockMinimo { get; set; } = StockMinimoPorDefecto;
+
+        public const int StockMinimoPorDefecto = 5;
+
+        // Para mostrar en pantalla (no se guarda): sin stock o en el mínimo o por debajo
+        [NotMapped]
+        public bool StockBajo => Activo && (Stock <= 0 || Stock <= StockMinimo);
+
+        [NotMapped]
+        public string EstadoStock => !Activo ? "Dado de baja" : Stock <= 0 ? "Sin stock" : Stock <= StockMinimo ? "Stock bajo" : "";
+
         public bool Activo { get; set; } = true;
+
+        // Para mostrar en pantalla (no se guarda en la base). Un producto es nombre + marca,
+        // así que se muestran los dos para no confundir, por ejemplo, el mismo agua de dos marcas
+        [NotMapped]
+        public string NombreCompleto => $"{Nombre} - {Marca}";
 
         public ICollection<DetallePedido> Detalles { get; set; }
     }

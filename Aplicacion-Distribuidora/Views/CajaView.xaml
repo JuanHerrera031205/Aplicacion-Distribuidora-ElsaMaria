@@ -1,0 +1,125 @@
+<UserControl x:Class="Aplicacion_Distribuidora.Views.CajaView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Arqueo: lo cobrado y lo devuelto en un día, por método de pago -->
+    <UserControl.Resources>
+        <Style x:Key="TituloTotal" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A9A59D"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="Total" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="Detalle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#7A766F"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <!-- Devoluciones en terracota -->
+        <Style x:Key="FilaMovimiento" TargetType="DataGridRow">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding EsDevolucion}" Value="True">
+                    <Setter Property="Foreground" Value="#CC8B7E"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="#25282C" Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Caja del día" Style="{StaticResource TituloPantalla}"/>
+
+        <!-- Día: se actualiza apenas se elige otra fecha -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,15">
+            <Button x:Name="BtnDiaAnterior" Content="◀" Width="40" Margin="0,0,8,0" ToolTip="Día anterior"
+                    Style="{StaticResource BotonPeligro}" Foreground="#8FB3A6" BorderBrush="#8FB3A6"
+                    Click="BtnDiaAnterior_Click"/>
+            <DatePicker x:Name="DtpDia" Width="180" Height="40" SelectedDateChanged="DtpDia_SelectedDateChanged"/>
+            <Button x:Name="BtnDiaSiguiente" Content="▶" Width="40" Margin="8,0,8,0" ToolTip="Día siguiente"
+                    Style="{StaticResource BotonPeligro}" Foreground="#8FB3A6" BorderBrush="#8FB3A6"
+                    Click="BtnDiaSiguiente_Click"/>
+            <Button x:Name="BtnHoy" Content="Hoy" Width="80"
+                    Style="{StaticResource BotonPeligro}" Foreground="#8FB3A6" BorderBrush="#8FB3A6"
+                    Click="BtnHoy_Click"/>
+            <Button x:Name="BtnImprimir" Content="🖨 Imprimir caja" Margin="20,0,0,0"
+                    Style="{StaticResource BotonPrincipal}" Click="BtnImprimir_Click"/>
+        </StackPanel>
+
+        <!-- Totales -->
+        <Grid Grid.Row="2" Margin="0,0,0,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Tarjeta}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="Efectivo en caja" Style="{StaticResource TituloTotal}"/>
+                    <TextBlock x:Name="TxtEfectivo" Style="{StaticResource Total}" Foreground="#A8C08A"/>
+                    <TextBlock x:Name="TxtEfectivoDetalle" Style="{StaticResource Detalle}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Tarjeta}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="Transferencias" Style="{StaticResource TituloTotal}"/>
+                    <TextBlock x:Name="TxtTransferencias" Style="{StaticResource Total}" Foreground="#8FAFC4"/>
+                    <TextBlock x:Name="TxtTransferenciasDetalle" Style="{StaticResource Detalle}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Tarjeta}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="Devoluciones" Style="{StaticResource TituloTotal}"/>
+                    <TextBlock x:Name="TxtDevuelto" Style="{StaticResource Total}" Foreground="#CC8B7E"/>
+                    <TextBlock Text="Pedidos pagados que se cancelaron" Style="{StaticResource Detalle}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Total del día" Style="{StaticResource TituloTotal}"/>
+                    <TextBlock x:Name="TxtNeto" Style="{StaticResource Total}" Foreground="#8FB3A6"/>
+                    <TextBlock x:Name="TxtCantidad" Style="{StaticResource Detalle}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Movimientos -->
+        <Border Grid.Row="3" Style="{StaticResource Tarjeta}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Movimientos" Style="{StaticResource TituloSeccion}"/>
+                <Grid Grid.Row="1">
+                    <DataGrid x:Name="DgMovimientos"
+                              RowStyle="{StaticResource FilaMovimiento}"
+                              Background="#30343A" Foreground="#CFCAC1" BorderBrush="#8FB3A6" BorderThickness="1"
+                              RowBackground="#30343A" AlternatingRowBackground="#3B4047"
+                              AutoGenerateColumns="False" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Hora" Binding="{Binding Hora, StringFormat=HH:mm}" Width="70"/>
+                            <DataGridTextColumn Header="Movimiento" Binding="{Binding Tipo}" Width="110"/>
+                            <DataGridTextColumn Header="Pedido N°" Binding="{Binding PedidoId}" Width="90"/>
+                            <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="*" MinWidth="160"/>
+                            <DataGridTextColumn Header="Método" Binding="{Binding Metodo}" Width="130"/>
+                            <DataGridTextColumn Header="Importe" Binding="{Binding Importe, StringFormat=\{0:C\}}" Width="120"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="TxtSinMovimientos" Text="No hubo cobros ni devoluciones este día."
+                               Style="{StaticResource TextoVacio}" Visibility="Collapsed"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

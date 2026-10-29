@@ -1,0 +1,18 @@
+// Modelo de configuración. Copialo con el nombre configuracion.json (junto al programa) y completá los datos.
+// Después de cambiar algo, cerrá y volvé a abrir el programa.
+{
+  // Servidor MySQL
+  "Servidor": "localhost",
+  "Puerto": 3306,
+  "Usuario": "usuario_de_mysql",
+  "Contrasena": "",
+  "BaseDeDatos": "DBDistribuidora",
+
+  // Dónde se guardan las copias de seguridad. Vacío: Documentos\Distribuidora Elsa María\Copias de seguridad
+  "CarpetaCopias": "",
+
+  // Datos que aparecen arriba de los comprobantes, la hoja de reparto y la caja impresos
+  "NombreNegocio": "Distribuidora Elsa María",
+  "DireccionNegocio": "",
+  "TelefonoNegocio": ""
+}

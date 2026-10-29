@@ -1,0 +1,400 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Aplicacion_Distribuidora.Data;
+using Aplicacion_Distribuidora.Models;
+using Aplicacion_Distribuidora.Services;
+
+namespace Aplicacion_Distribuidora.Views
+{
+    public partial class RegistrarPedidoView : UserControl, IVistaActualizable
+    {
+        private Models.Cliente _clienteSeleccionado;
+        private List<DetallePedidoTemp> _detalles = new List<DetallePedidoTemp>();
+        private readonly Vendedor _vendedorActual;
+        private readonly DispatcherTimer _temporizadorBusqueda;
+        private bool _ignorarCambioDeTexto;
+
+        public RegistrarPedidoView(Vendedor vendedorActual)
+        {
+            InitializeComponent();
+            _vendedorActual = vendedorActual;
+
+            _temporizadorBusqueda = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            _temporizadorBusqueda.Tick += TemporizadorBusqueda_Tick;
+
+            CargarProductos();
+        }
+
+        // Vuelve a leer los productos (el stock pudo cambiar) sin perder el cliente,
+        // los productos ya agregados al pedido ni lo elegido
+        public void Actualizar() => CargarProductos();
+
+        private void CargarProductos()
+        {
+            // Al cambiar la lista se pierde la selección: se recuerda el producto elegido y se vuelve a elegir
+            int? productoElegido = (CmbProductos.SelectedItem as Producto)?.Id;
+            try
+            {
+                using (var db = new AppDbContext())
+                {
+                    var productos = db.Productos
+                        .Where(p => p.Activo == true && p.Stock > 0)
+                        .ToList();
+                    CmbProductos.ItemsSource = productos;
+                    CmbProductos.DisplayMemberPath = "NombreCompleto";
+                    CmbProductos.SelectedItem = productos.FirstOrDefault(p => p.Id == productoElegido);
+                }
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "cargar productos");
+            }
+        }
+
+        private void BtnBuscarCliente_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(TxtBuscarCliente.Text))
+            {
+                MessageBox.Show("Ingresá el nombre, apellido o DNI del cliente.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var clientes = BuscarClientes(TxtBuscarCliente.Text);
+            if (clientes == null)
+                return;
+
+            if (clientes.Count == 0)
+            {
+                PopupSugerencias.IsOpen = false;
+                MessageBox.Show("El cliente no está registrado. Registralo en \"Registrar cliente\" antes de continuar.",
+                    "Atención", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (clientes.Count == 1)
+            {
+                SeleccionarCliente(clientes[0]);
+                return;
+            }
+
+            // Varios clientes coinciden: se muestran para que el usuario elija
+            MostrarSugerencias(clientes);
+            LstSugerencias.SelectedIndex = 0;
+            LstSugerencias.Focus();
+        }
+
+        // Devuelve null si hubo un error (ya informado al usuario)
+        private List<Cliente> BuscarClientes(string texto)
+        {
+            try
+            {
+                using (var db = new AppDbContext())
+                {
+                    return ServicioClientes.Buscar(db, texto);
+                }
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "buscar cliente");
+                return null;
+            }
+        }
+
+        private void SeleccionarCliente(Cliente cliente)
+        {
+            PopupSugerencias.IsOpen = false;
+
+            // Se avisa si el cliente debe algo, sea de contado (pedidos sin pagar) o de cuenta corriente (saldo)
+            var (cantidad, deuda) = DeudaDelCliente(cliente.Id);
+            if (deuda > 0)
+            {
+                var resultado = MessageBox.Show(
+                    $"{cliente.NombreCompleto} tiene {cantidad} pedido(s) sin pagar por {deuda:C}. ¿Querés continuar?",
+                    "Cliente con deuda",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+
+                if (resultado == MessageBoxResult.No)
+                    return;
+            }
+
+            // Se escribe el nombre completo sin que vuelva a abrir las sugerencias
+            _ignorarCambioDeTexto = true;
+            TxtBuscarCliente.Text = $"{cliente.Nombre} {cliente.Apellido}";
+            TxtBuscarCliente.CaretIndex = TxtBuscarCliente.Text.Length;
+            _ignorarCambioDeTexto = false;
+
+            _clienteSeleccionado = cliente;
+            // El tipo de cliente no se repite acá: ya se muestra en su propio campo
+            TxtInfoCliente.Text = $"Cliente: {cliente.NombreCompleto} | DNI: {cliente.DNI}";
+            TxtInfoCliente.Visibility = Visibility.Visible;
+            MostrarTipoCliente(cliente.FormaDePago);
+        }
+
+        // Pedidos sin pagar del cliente y su total. Si no se puede consultar, no se avisa (no impide seguir).
+        private static (int Cantidad, decimal Total) DeudaDelCliente(int clienteId)
+        {
+            try
+            {
+                using var db = new AppDbContext();
+                return ServicioPagos.DeudaDe(db, clienteId);
+            }
+            catch
+            {
+                return (0, 0);
+            }
+        }
+
+        // El tipo de cliente se muestra pero no se elige: sale del cliente seleccionado.
+        // Para los de contado aparece además la opción de cobrar en el momento.
+        private void MostrarTipoCliente(string tipo)
+        {
+            TxtTipoCliente.Text = tipo == null ? "Elegí un cliente" : TextoPantalla.Mostrar(tipo);
+            TxtTipoCliente.Foreground = new SolidColorBrush(
+                (Color)ColorConverter.ConvertFromString(tipo == null ? "#7A766F" : "#E6E1D8"));
+
+            PanelCobro.Visibility = tipo == "Contado" ? Visibility.Visible : Visibility.Collapsed;
+            CmbCobro.SelectedIndex = 0;
+        }
+
+        private void MostrarSugerencias(List<Cliente> clientes)
+        {
+            LstSugerencias.ItemsSource = clientes;
+            PopupSugerencias.IsOpen = clientes.Count > 0;
+        }
+
+        // Mientras se escribe, se espera un instante antes de consultar la base
+        // para no hacer una consulta por cada tecla
+        private void TxtBuscarCliente_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_ignorarCambioDeTexto)
+                return;
+
+            // Si se cambia el texto, el cliente elegido antes deja de valer
+            if (_clienteSeleccionado != null)
+            {
+                _clienteSeleccionado = null;
+                TxtInfoCliente.Visibility = Visibility.Collapsed;
+                MostrarTipoCliente(null);
+            }
+
+            _temporizadorBusqueda.Stop();
+            if (string.IsNullOrWhiteSpace(TxtBuscarCliente.Text))
+            {
+                PopupSugerencias.IsOpen = false;
+                return;
+            }
+            _temporizadorBusqueda.Start();
+        }
+
+        private void TemporizadorBusqueda_Tick(object sender, EventArgs e)
+        {
+            _temporizadorBusqueda.Stop();
+
+            var clientes = BuscarClientes(TxtBuscarCliente.Text);
+            if (clientes != null)
+                MostrarSugerencias(clientes);
+        }
+
+        // Flecha abajo: pasa a la lista de sugerencias. Enter: busca. Escape: cierra la lista.
+        private void TxtBuscarCliente_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Down && PopupSugerencias.IsOpen && LstSugerencias.Items.Count > 0)
+            {
+                LstSugerencias.SelectedIndex = 0;
+                if (LstSugerencias.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem primero)
+                    primero.Focus();
+                else
+                    LstSugerencias.Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter)
+            {
+                _temporizadorBusqueda.Stop();
+                BtnBuscarCliente_Click(sender, e);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                PopupSugerencias.IsOpen = false;
+                e.Handled = true;
+            }
+        }
+
+        private void LstSugerencias_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (LstSugerencias.SelectedItem is Cliente cliente)
+                SeleccionarCliente(cliente);
+        }
+
+        private void LstSugerencias_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && LstSugerencias.SelectedItem is Cliente cliente)
+            {
+                SeleccionarCliente(cliente);
+                TxtBuscarCliente.Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                PopupSugerencias.IsOpen = false;
+                TxtBuscarCliente.Focus();
+                e.Handled = true;
+            }
+        }
+
+        private void BtnAgregarProducto_Click(object sender, RoutedEventArgs e)
+        {
+            if (CmbProductos.SelectedItem == null)
+            {
+                MessageBox.Show("Seleccioná un producto.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!int.TryParse(TxtCantidad.Text, out int cantidad) || cantidad <= 0)
+            {
+                MessageBox.Show("Ingresá una cantidad válida.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var producto = (Producto)CmbProductos.SelectedItem;
+
+            try
+            {
+                ServicioPedidos.AgregarProducto(_detalles, producto, cantidad);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Atención", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            ActualizarListaProductos();
+        }
+
+        private void BtnQuitarProducto_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as Button)?.DataContext is DetallePedidoTemp detalle)
+            {
+                _detalles.Remove(detalle);
+                ActualizarListaProductos();
+            }
+        }
+
+        private void ActualizarListaProductos()
+        {
+            DgProductosPedido.ItemsSource = null;
+            DgProductosPedido.ItemsSource = _detalles;
+            TxtTotal.Text = _detalles.Count == 0 ? "" : $"Total: {_detalles.Sum(d => d.Subtotal):C}";
+            ActualizarAvisoStock();
+        }
+
+        // Avisa qué productos del pedido quedan en su stock mínimo o por debajo si se confirma
+        private void ActualizarAvisoStock()
+        {
+            var productos = (CmbProductos.ItemsSource as IEnumerable<Producto>)?.ToDictionary(p => p.Id)
+                            ?? new Dictionary<int, Producto>();
+
+            var bajos = _detalles
+                .Where(d => productos.ContainsKey(d.ProductoId))
+                .Select(d => (Producto: productos[d.ProductoId], Quedan: productos[d.ProductoId].Stock - d.Cantidad))
+                .Where(x => x.Quedan <= x.Producto.StockMinimo)
+                .Select(x => $"{x.Producto.NombreCompleto} (quedan {x.Quedan}, mínimo {x.Producto.StockMinimo})")
+                .ToList();
+
+            TxtAvisoStock.Text = bajos.Count == 0 ? ""
+                : "⚠ Con este pedido se está por acabar: " + string.Join("; ", bajos) + ".";
+            TxtAvisoStock.Visibility = bajos.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void BtnConfirmar_Click(object sender, RoutedEventArgs e)
+        {
+            if (_clienteSeleccionado == null)
+            {
+                MessageBox.Show("Buscá y seleccioná un cliente.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (_detalles.Count == 0)
+            {
+                MessageBox.Show("Agregá al menos un producto al pedido.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (CmbTipoEntrega.SelectedItem == null)
+            {
+                MessageBox.Show("Seleccioná el tipo de entrega.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                using (var db = new AppDbContext())
+                {
+                    // Solo los clientes de contado pueden pagar en el momento (el combo no se ve para los demás)
+                    string cobrarCon = PanelCobro.Visibility == Visibility.Visible
+                        ? (CmbCobro.SelectedItem as ComboBoxItem)?.Tag as string
+                        : null;
+
+                    var pedido = ServicioPedidos.Registrar(db,
+                        _clienteSeleccionado.Id,
+                        _vendedorActual.Id,
+                        (string)(CmbTipoEntrega.SelectedItem as ComboBoxItem).Tag,
+                        _detalles,
+                        string.IsNullOrEmpty(cobrarCon) ? null : cobrarCon);
+
+                    MessageBox.Show($"Pedido registrado correctamente. N° de Pedido: {pedido.Id}" +
+                                    (string.IsNullOrEmpty(cobrarCon) ? "" : $"\nPago registrado: {pedido.Total:C} ({cobrarCon})."),
+                        "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
+                    LimpiarFormulario();
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Si cambió algún precio, la lista ya viene actualizada: se muestra con los precios nuevos
+                ActualizarListaProductos();
+                MessageBox.Show(ex.Message, "Atención", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "registrar el pedido");
+            }
+        }
+
+        private void BtnCancelar_Click(object sender, RoutedEventArgs e)
+        {
+            LimpiarFormulario();
+        }
+
+        private void LimpiarFormulario()
+        {
+            _clienteSeleccionado = null;
+            _detalles.Clear();
+
+            TxtBuscarCliente.Text = "";
+            TxtInfoCliente.Visibility = Visibility.Collapsed;
+            MostrarTipoCliente(null);
+            CmbTipoEntrega.SelectedItem = null;
+            CmbProductos.SelectedItem = null;
+            TxtCantidad.Text = "1";
+            DgProductosPedido.ItemsSource = null;
+            TxtTotal.Text = "";
+            TxtAvisoStock.Visibility = Visibility.Collapsed;
+
+            // Se recargan los productos porque el stock pudo haber cambiado
+            CargarProductos();
+        }
+    }
+}

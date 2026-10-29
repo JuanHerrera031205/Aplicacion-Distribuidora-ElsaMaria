@@ -1,0 +1,242 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Aplicacion_Distribuidora.Data;
+using Aplicacion_Distribuidora.Models;
+using Aplicacion_Distribuidora.Services;
+
+namespace Aplicacion_Distribuidora.Views
+{
+    public partial class RegistrarProductoView : UserControl, IVistaActualizable
+    {
+        private readonly List<IngresoProductoTemp> _ingreso = new List<IngresoProductoTemp>();
+
+        // Todos los productos de la base (incluidos los dados de baja), para detectar si uno ya existe.
+        // La lista de productos registrados está en la pantalla Stock.
+        private List<Producto> _productos = new List<Producto>();
+
+        public RegistrarProductoView()
+        {
+            InitializeComponent();
+            CargarDatos();
+            ActualizarListaIngreso();
+        }
+
+        // Vuelve a leer los productos sin borrar lo escrito ni la lista del ingreso
+        public void Actualizar() => CargarDatos();
+
+        private void CargarDatos()
+        {
+            // Cambiar las opciones de un ComboBox editable puede borrar lo escrito: se guarda y se repone
+            string nombre = CmbNombre.Text, marca = CmbMarca.Text, categoria = CmbCategoria.Text;
+            try
+            {
+                using (var db = new AppDbContext())
+                {
+                    _productos = db.Productos.OrderBy(p => p.Nombre).ToList();
+                    CmbNombre.ItemsSource = ServicioProductos.NombresRegistrados(db);
+                    CmbMarca.ItemsSource = ServicioProductos.MarcasRegistradas(db);
+                    CmbCategoria.ItemsSource = ServicioProductos.Categorias(db);
+                }
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "cargar productos");
+            }
+
+            CmbNombre.Text = nombre;
+            CmbMarca.Text = marca;
+            CmbCategoria.Text = categoria;
+        }
+
+        private Producto BuscarExistente(string nombre, string marca) =>
+            _productos.FirstOrDefault(p => ServicioProductos.MismoProducto(p.Nombre, p.Marca, nombre, marca));
+
+        // Al escribir nombre y marca se avisa si el producto ya existe o si es nuevo
+        private void NombreOMarca_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(CmbNombre.Text) || string.IsNullOrWhiteSpace(CmbMarca.Text))
+            {
+                TxtInfoProducto.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var existente = BuscarExistente(CmbNombre.Text, CmbMarca.Text);
+            if (existente != null)
+            {
+                string info = $"✔ Este producto ya existe (código {existente.Codigo}, stock {existente.Stock}). " +
+                              "La cantidad que ingreses se sumará a su stock.";
+                if (!existente.Activo)
+                    info += " Estaba dado de baja: se volverá a activar.";
+
+                MostrarInfo(info, "#A8C08A");
+
+                // La categoría es la del producto; el precio se propone, pero se puede cambiar
+                CmbCategoria.Text = existente.Categoria;
+                if (string.IsNullOrWhiteSpace(TxtStockMinimo.Text))
+                    TxtStockMinimo.Text = existente.StockMinimo.ToString();
+                if (string.IsNullOrWhiteSpace(TxtPrecio.Text))
+                    TxtPrecio.Text = existente.Precio.ToString("0.##", CultureInfo.CurrentCulture);
+            }
+            else
+            {
+                MostrarInfo("✚ Producto nuevo: al guardar se le asignará un código automático.", "#8FAFC4");
+            }
+        }
+
+        private void MostrarInfo(string texto, string color)
+        {
+            TxtInfoProducto.Text = texto;
+            TxtInfoProducto.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            TxtInfoProducto.Visibility = Visibility.Visible;
+        }
+
+        private void Campo_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                BtnAgregar_Click(sender, e);
+                e.Handled = true;
+            }
+        }
+
+        private void BtnAgregar_Click(object sender, RoutedEventArgs e)
+        {
+            if (!ConversorNumeros.TryParseDecimal(TxtPrecio.Text, out decimal precio) || precio <= 0)
+            {
+                MessageBox.Show("El precio ingresado no es válido.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!int.TryParse(TxtCantidad.Text.Trim(), out int cantidad) || cantidad <= 0)
+            {
+                MessageBox.Show("La cantidad ingresada no es válida.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            int? stockMinimo = null;
+            if (!string.IsNullOrWhiteSpace(TxtStockMinimo.Text))
+            {
+                if (!int.TryParse(TxtStockMinimo.Text.Trim(), out int minimo) || minimo < 0)
+                {
+                    MessageBox.Show("El stock mínimo no es válido.", "Atención",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                stockMinimo = minimo;
+            }
+
+            var existente = BuscarExistente(CmbNombre.Text, CmbMarca.Text);
+            var ingreso = new IngresoProductoTemp
+            {
+                StockMinimo = stockMinimo,
+                // Si ya existe se usan el nombre y la marca tal como están guardados
+                Nombre = existente?.Nombre ?? CmbNombre.Text,
+                Marca = existente?.Marca ?? CmbMarca.Text,
+                Categoria = CmbCategoria.Text,
+                Precio = precio,
+                Cantidad = cantidad,
+                CodigoExistente = existente?.Codigo,
+                StockActual = existente?.Stock
+            };
+
+            try
+            {
+                ServicioProductos.AgregarALista(_ingreso, ingreso);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Atención", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            ActualizarListaIngreso();
+
+            // Se dejan marca y categoría, porque suelen ingresar varios productos de la misma marca
+            CmbNombre.Text = "";
+            TxtPrecio.Text = "";
+            TxtCantidad.Text = "";
+            TxtStockMinimo.Text = "";
+            TxtInfoProducto.Visibility = Visibility.Collapsed;
+            CmbNombre.Focus();
+        }
+
+        private void ActualizarListaIngreso()
+        {
+            DgIngreso.ItemsSource = null;
+            DgIngreso.ItemsSource = _ingreso;
+            TxtListaVacia.Visibility = _ingreso.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            int nuevos = _ingreso.Count(i => i.CodigoExistente == null);
+            int reposiciones = _ingreso.Count - nuevos;
+            TxtResumen.Text = _ingreso.Count == 0
+                ? ""
+                : $"{_ingreso.Count} producto(s): {nuevos} nuevo(s), {reposiciones} reposición(es) · " +
+                  $"{_ingreso.Sum(i => i.Cantidad)} unidades";
+        }
+
+        private void BtnQuitar_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as Button)?.DataContext is IngresoProductoTemp ingreso)
+            {
+                _ingreso.Remove(ingreso);
+                ActualizarListaIngreso();
+            }
+        }
+
+        private void BtnVaciar_Click(object sender, RoutedEventArgs e)
+        {
+            if (_ingreso.Count == 0)
+                return;
+
+            var respuesta = MessageBox.Show("¿Quitar todos los productos de la lista? No se guardará nada.",
+                "Vaciar lista", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (respuesta != MessageBoxResult.Yes)
+                return;
+
+            _ingreso.Clear();
+            ActualizarListaIngreso();
+        }
+
+        private void BtnGuardar_Click(object sender, RoutedEventArgs e)
+        {
+            if (_ingreso.Count == 0)
+            {
+                MessageBox.Show("Agregá al menos un producto a la lista.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                using (var db = new AppDbContext())
+                {
+                    var guardados = ServicioProductos.RegistrarIngreso(db, _ingreso);
+
+                    var lineas = guardados.Select(p => $"  {p.Codigo}  {p.NombreCompleto} — stock: {p.Stock}");
+                    MessageBox.Show("Ingreso guardado correctamente.\n\n" + string.Join("\n", lineas),
+                        "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+
+                _ingreso.Clear();
+                ActualizarListaIngreso();
+                CargarDatos();
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Atención", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "guardar el producto");
+            }
+        }
+    }
+}

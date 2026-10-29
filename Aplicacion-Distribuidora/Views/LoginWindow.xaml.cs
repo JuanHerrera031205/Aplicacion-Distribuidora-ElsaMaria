@@ -96,7 +96,7 @@ namespace Aplicacion_Distribuidora.Views
             {
                 TxtError.Text = "La base de datos no está actualizada para esta versión del programa " +
                                 $"(falta: {string.Join(", ", cambiosPendientes)}). Actualizala antes de usar el programa: " +
-                                "en la carpeta del proyecto, ejecutá \"dotnet tool run dotnet-ef database update\".";
+                                "hacé una copia de seguridad y ejecutá Instalacion\\instalar-base.bat (ver Instalacion\\LEEME.md).";
                 TxtError.Visibility = Visibility.Visible;
                 RestaurarBoton();
                 return;

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using Aplicacion_Distribuidora.Services;
+using Microsoft.Win32;
 
 namespace Aplicacion_Distribuidora.Views
 {
@@ -28,6 +29,7 @@ namespace Aplicacion_Distribuidora.Views
         public static void Mostrar(DependencyObject desde, string titulo, Func<FlowDocument> crear)
         {
             var ventana = new VistaPreviaWindow(titulo, crear) { Owner = GetWindow(desde) };
+            EscalaPantalla.AjustarDialogo(ventana);
             ventana.ShowDialog();
         }
 
@@ -39,18 +41,43 @@ namespace Aplicacion_Distribuidora.Views
 
             try
             {
+                string rutaPdf = null;
+                if (ExportadorPdf.EsImpresoraPdf(dialogo.PrintQueue))
+                {
+                    rutaPdf = PedirRutaPdf();
+                    if (rutaPdf == null)
+                        return;
+                }
+
                 // El documento se ajusta al papel de la impresora elegida
                 var documento = _crear();
                 documento.PageWidth = dialogo.PrintableAreaWidth;
                 documento.PageHeight = dialogo.PrintableAreaHeight;
                 documento.ColumnWidth = dialogo.PrintableAreaWidth;
-                dialogo.PrintDocument(((IDocumentPaginatorSource)documento).DocumentPaginator, _titulo);
+                var paginas = ((IDocumentPaginatorSource)documento).DocumentPaginator;
+
+                if (rutaPdf != null)
+                    ExportadorPdf.Guardar(paginas, dialogo.PrintQueue, dialogo.PrintTicket, _titulo, rutaPdf);
+                else
+                    dialogo.PrintDocument(paginas, ExportadorPdf.NombreArchivo(_titulo));
                 Close();
             }
             catch (Exception ex)
             {
                 Errores.Mostrar(ex, "imprimir");
             }
+        }
+
+        private string PedirRutaPdf()
+        {
+            var dialogo = new SaveFileDialog
+            {
+                Title = "Guardar como PDF",
+                FileName = ExportadorPdf.NombreArchivo(_titulo) + ".pdf",
+                Filter = "Documento PDF (*.pdf)|*.pdf",
+                DefaultExt = ".pdf"
+            };
+            return dialogo.ShowDialog(this) == true ? dialogo.FileName : null;
         }
 
         private void BtnCerrar_Click(object sender, RoutedEventArgs e) => Close();

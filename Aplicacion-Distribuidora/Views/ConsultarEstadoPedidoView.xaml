@@ -141,7 +141,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="380"/>
                 <ColumnDefinition Width="16"/>
-                <ColumnDefinition Width="380"/>
+                <ColumnDefinition Width="330"/>
             </Grid.ColumnDefinitions>
 
             <Grid Grid.Column="0">
@@ -162,12 +162,12 @@
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="N°" Binding="{Binding Id}" Width="60"/>
-                        <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="*" MinWidth="140"/>
-                        <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="120"/>
-                        <DataGridTextColumn Header="Entrega" Binding="{Binding TipoEntrega, Converter={StaticResource TextoPantalla}}" Width="80"/>
-                        <DataGridTextColumn Header="Tipo de cliente" Binding="{Binding FormaDePago, Converter={StaticResource TextoPantalla}}" Width="120"/>
-                        <DataGridTemplateColumn Header="Estado" Width="130" SortMemberPath="OrdenEstado">
+                        <DataGridTextColumn Header="N°" Binding="{Binding Id}" Width="50"/>
+                        <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="*" MinWidth="110"/>
+                        <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="115"/>
+                        <DataGridTextColumn Header="Entrega" Binding="{Binding TipoEntrega, Converter={StaticResource TextoPantalla}}" Width="70"/>
+                        <DataGridTextColumn Header="Tipo de cliente" Binding="{Binding FormaDePago, Converter={StaticResource TextoPantalla}}" Width="110"/>
+                        <DataGridTemplateColumn Header="Estado" Width="115" SortMemberPath="OrdenEstado">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding EstadoTexto}"
@@ -176,8 +176,8 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Pago" Binding="{Binding PagoTexto}" Width="90"/>
-                        <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=\{0:C\}}" Width="110"/>
+                        <DataGridTextColumn Header="Pago" Binding="{Binding PagoTexto}" Width="80"/>
+                        <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=\{0:C\}}" Width="95"/>
                     </DataGrid.Columns>
                 </DataGrid>
 

@@ -4,7 +4,7 @@
         xmlns:vistas="clr-namespace:Aplicacion_Distribuidora.Views">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <Grid Background="#25282C" Margin="20" MaxWidth="600">
+    <Grid Background="#25282C" Margin="20" MaxWidth="1000">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -246,7 +246,7 @@
             </Grid>
 
             <DataGrid x:Name="DgProductosPedido"
-                      Height="150"
+                      Height="200"
                       Background="#30343A"
                       Foreground="#CFCAC1"
                       BorderBrush="#8FB3A6"

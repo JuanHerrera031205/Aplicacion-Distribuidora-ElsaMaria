@@ -46,6 +46,7 @@
             <Setter Property="BorderBrush" Value="#8FB3A6"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="Padding" Value="6,0"/>
         </Style>
 
         <!-- Tablas del Inicio: encabezado, celdas y separador entre filas -->
@@ -75,8 +76,8 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="#25282C">
-        <Grid Margin="20" MinWidth="1000">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="#25282C">
+        <Grid Margin="20">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -124,7 +125,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="5*"/>
+                    <ColumnDefinition Width="6*"/>
                     <ColumnDefinition Width="4*"/>
                     <ColumnDefinition Width="3*"/>
                 </Grid.ColumnDefinitions>
@@ -181,13 +182,13 @@
                         <StackPanel>
                             <Grid Margin="0,0,0,4">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="80"/>
+                                    <ColumnDefinition Width="50"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="110"/>
-                                    <ColumnDefinition Width="110"/>
-                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="85"/>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="115"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="N° Pedido" Style="{StaticResource Encabezado}"/>
+                                <TextBlock Grid.Column="0" Text="N°" Style="{StaticResource Encabezado}"/>
                                 <TextBlock Grid.Column="1" Text="Cliente" Style="{StaticResource Encabezado}"/>
                                 <TextBlock Grid.Column="2" Text="Fecha" Style="{StaticResource Encabezado}"/>
                                 <TextBlock Grid.Column="3" Text="Total" Style="{StaticResource Encabezado}"/>
@@ -199,15 +200,15 @@
                                         <Border Style="{StaticResource Fila}">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="80"/>
+                                                    <ColumnDefinition Width="50"/>
                                                     <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="110"/>
-                                                    <ColumnDefinition Width="110"/>
-                                                    <ColumnDefinition Width="130"/>
+                                                    <ColumnDefinition Width="85"/>
+                                                    <ColumnDefinition Width="90"/>
+                                                    <ColumnDefinition Width="115"/>
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding Id, StringFormat=#\{0\}}" Style="{StaticResource Celda}"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding Cliente}" Style="{StaticResource Celda}" Margin="0,0,10,0"/>
-                                                <TextBlock Grid.Column="2" Text="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Style="{StaticResource Celda}"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Fecha, StringFormat=dd/MM HH:mm}" Style="{StaticResource Celda}"/>
                                                 <TextBlock Grid.Column="3" Text="{Binding Total, StringFormat=\{0:C\}}" Style="{StaticResource Celda}"/>
                                                 <ContentPresenter Grid.Column="4" Content="{Binding}"
                                                                   ContentTemplate="{StaticResource PillEstado}"/>
@@ -280,11 +281,11 @@
                         <StackPanel>
                             <TextBlock Text="Acciones rápidas" Style="{StaticResource TituloSeccion}"/>
                             <UniformGrid Columns="2" Margin="0,0,-8,-8">
-                                <Button Content="📋 Registrar pedido" Style="{StaticResource AccionRapida}" Click="BtnRegistrarPedido_Click"/>
-                                <Button Content="👤 Registrar cliente" Style="{StaticResource AccionRapida}" Click="BtnRegistrarCliente_Click"/>
-                                <Button Content="💰 Registrar pago" Style="{StaticResource AccionRapida}" Click="BtnRegistrarPago_Click"/>
-                                <Button Content="📦 Registrar productos" Style="{StaticResource AccionRapida}" Click="BtnRegistrarProductos_Click"/>
-                                <Button x:Name="BtnVerReportes" Content="📈 Ver reportes" Style="{StaticResource AccionRapida}"
+                                <Button Content="📋 Pedido" ToolTip="Registrar pedido" Style="{StaticResource AccionRapida}" Click="BtnRegistrarPedido_Click"/>
+                                <Button Content="👤 Cliente" ToolTip="Registrar cliente" Style="{StaticResource AccionRapida}" Click="BtnRegistrarCliente_Click"/>
+                                <Button Content="💰 Pago" ToolTip="Registrar pago" Style="{StaticResource AccionRapida}" Click="BtnRegistrarPago_Click"/>
+                                <Button Content="📦 Productos" ToolTip="Registrar productos" Style="{StaticResource AccionRapida}" Click="BtnRegistrarProductos_Click"/>
+                                <Button x:Name="BtnVerReportes" Content="📈 Reportes" ToolTip="Ver reportes" Style="{StaticResource AccionRapida}"
                                         Click="BtnVerReportes_Click"/>
                             </UniformGrid>
                         </StackPanel>
@@ -406,8 +407,8 @@
                         <Grid Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="90"/>
-                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="85"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Producto" Style="{StaticResource Encabezado}"/>
                             <TextBlock Grid.Column="1" Text="Stock actual" Style="{StaticResource Encabezado}" HorizontalAlignment="Right"/>
@@ -420,8 +421,8 @@
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="90"/>
-                                                <ColumnDefinition Width="90"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="85"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Text="{Binding Nombre}" Style="{StaticResource Celda}" Margin="0,0,10,0"/>
                                             <TextBlock Grid.Column="1" Text="{Binding Stock}" Style="{StaticResource Celda}"

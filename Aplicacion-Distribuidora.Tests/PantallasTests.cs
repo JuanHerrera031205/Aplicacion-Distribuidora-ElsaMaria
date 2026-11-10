@@ -155,6 +155,38 @@ namespace Aplicacion_Distribuidora.Tests
             });
         }
 
+        // Con el tamaño de diseño (escala 1), los botones del Inicio entran enteros y la pantalla no se va de costado
+        [Fact]
+        public void Inicio_AlAnchoDeDiseno_NoSeCortaNiDesbordaDeCostado()
+        {
+            EnHiloWpf(() =>
+            {
+                // La carga del resumen vuelve a este hilo al terminar, como en el programa
+                SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+                var admin = new Vendedor { Nombre = "Admin", Apellido = "Sistema", Usuario = "admin", Rol = "Administrador" };
+                Mostrar(new InicioView(admin), vista =>
+                {
+                    var ventana = Window.GetWindow(vista);
+                    ventana.Width = EscalaPantalla.AnchoBase - 250;
+                    ((FrameworkElement)vista.FindName("PanelContenido")).Visibility = Visibility.Visible;
+                    ventana.UpdateLayout();
+
+                    var scroll = (ScrollViewer)vista.Content;
+                    Assert.Equal(0, scroll.ScrollableWidth);
+
+                    var boton = (Button)vista.FindName("BtnVerReportes");
+                    var acciones = ((Panel)boton.Parent).Children.Cast<Button>().ToList();
+                    Assert.Equal(5, acciones.Count);
+                    foreach (var accion in acciones)
+                    {
+                        accion.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                        Assert.True(accion.DesiredSize.Width - accion.Margin.Right <= accion.ActualWidth,
+                            $"\"{accion.Content}\" necesita {accion.DesiredSize.Width} y tiene {accion.ActualWidth}");
+                    }
+                });
+            });
+        }
+
         [Fact]
         public void VentanaPrincipal_MuestraSoloLaCuentaYLasListasEstanEnSuSeccion()
         {

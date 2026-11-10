@@ -17,6 +17,7 @@ namespace Aplicacion_Distribuidora.Views
         public LoginWindow()
         {
             InitializeComponent();
+            EscalaPantalla.AjustarDialogo(this);
 
             // La primera consulta del programa tarda más de un segundo: Entity Framework arma su modelo
             // y prepara la consulta. Se hace ahora, en segundo plano, mientras el usuario escribe,

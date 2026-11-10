@@ -23,6 +23,7 @@ namespace Aplicacion_Distribuidora
         public MainWindow(Vendedor vendedor)
         {
             InitializeComponent();
+            EscalaPantalla.Seguir(this);
             _vendedorActual = vendedor;
             TxtCuenta.Text = vendedor.Usuario;
             Errores.Usuario = vendedor.Usuario;

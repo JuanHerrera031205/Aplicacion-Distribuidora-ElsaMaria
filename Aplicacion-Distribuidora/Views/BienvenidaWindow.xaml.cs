@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Threading;
 using Aplicacion_Distribuidora.Models;
+using Aplicacion_Distribuidora.Services;
 
 namespace Aplicacion_Distribuidora.Views
 {
@@ -16,6 +17,7 @@ namespace Aplicacion_Distribuidora.Views
         public BienvenidaWindow(Vendedor vendedor, Action alTerminar)
         {
             InitializeComponent();
+            EscalaPantalla.AjustarDialogo(this);
             _alTerminar = alTerminar;
             TxtBienvenida.Text = $"Bienvenido, {vendedor.Nombre} {vendedor.Apellido}";
 

@@ -189,7 +189,7 @@
                 <ComboBoxItem Content="Método de pago" Tag="MetodoPago"/>
                 <ComboBoxItem Content="Total" Tag="Total"/>
             </ComboBox>
-            <ComboBox x:Name="CmbDireccion" Width="290" Height="34" FontSize="13"
+            <ComboBox x:Name="CmbDireccion" Width="370" Height="34" FontSize="13"
                       SelectionChanged="CmbOrden_SelectionChanged">
                 <ComboBoxItem Content="↑ Ascendente (menor a mayor, A-Z, antigua a reciente)" Tag="Asc"/>
                 <ComboBoxItem Content="↓ Descendente (mayor a menor, Z-A, reciente a antigua)" Tag="Desc" IsSelected="True"/>

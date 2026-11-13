@@ -171,8 +171,9 @@
             </Border>
         </Grid>
             <!-- Aclara qué tarjetas cambian con los filtros y cuáles no -->
-            <TextBlock Foreground="#7A766F" FontSize="12" Margin="2,8,0,0" TextWrapping="Wrap"
-                       Text="Pedidos y Ventas cobradas cuentan los pedidos de la tabla (según los filtros y la fecha del pedido). Las deudas muestran lo que se debe hoy, sin filtros."/>
+            <Expander Style="{StaticResource Ayuda}" Margin="2,8,0,0">
+                <TextBlock TextWrapping="Wrap" Text="Pedidos y Ventas cobradas cuentan los pedidos de la tabla (según los filtros y la fecha del pedido). Las deudas muestran lo que se debe hoy, sin filtros."/>
+            </Expander>
         </StackPanel>
 
         <!-- Ordenar -->

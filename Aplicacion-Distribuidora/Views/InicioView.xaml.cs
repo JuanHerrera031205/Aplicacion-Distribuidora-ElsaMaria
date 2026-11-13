@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -35,17 +35,9 @@ namespace Aplicacion_Distribuidora.Views
         public event EventHandler VerClientesConDeudaClick;
         public event EventHandler CopiasSeguridadClick;
 
-        private readonly bool _esAdministrador;
-
         public InicioView(Vendedor vendedor)
         {
             InitializeComponent();
-            _esAdministrador = vendedor.EsAdministrador;
-
-            // Reportes es solo para administradores (igual que en el menú)
-            var reportes = vendedor.EsAdministrador ? Visibility.Visible : Visibility.Collapsed;
-            BtnVerReportes.Visibility = reportes;
-            BtnReporteCompleto.Visibility = reportes;
 
             _ = CargarAsync();
         }
@@ -60,12 +52,10 @@ namespace Aplicacion_Distribuidora.Views
             try
             {
                 // Las consultas se hacen fuera de la pantalla para que no se congele mientras tanto
-                bool esAdministrador = _esAdministrador;
                 string avisoCopia = null;
                 var resumen = await Task.Run(() =>
                 {
-                    if (esAdministrador)
-                        avisoCopia = AvisoCopia(hoy);
+                    avisoCopia = AvisoCopia(hoy);
                     using (var db = new AppDbContext())
                         return ServicioInicio.Armar(db, hoy);
                 });

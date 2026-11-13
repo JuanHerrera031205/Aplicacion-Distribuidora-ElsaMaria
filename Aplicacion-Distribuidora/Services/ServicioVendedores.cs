@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -14,17 +14,15 @@ namespace Aplicacion_Distribuidora.Services
         public string Apellido { get; set; } = "";
         public string DNI { get; set; } = "";
         public string Usuario { get; set; } = "";
-        public string Rol { get; set; } = "";
         // Al modificar una cuenta, vacía = no se cambia la contraseña
         public string Contrasena { get; set; } = "";
         public string ContrasenaRepetida { get; set; } = "";
     }
 
-    // Cuentas del programa (vendedores y administradores): inicio de sesión, alta, modificación y bajas.
-    // Siempre tiene que quedar al menos un administrador activo, si no nadie podría administrar las cuentas.
+    // Cuentas del programa: inicio de sesión, alta, modificación y bajas. Todas las cuentas ven todo
+    // (el negocio es familiar). Nadie puede darse de baja a sí mismo, así siempre queda una cuenta activa.
     public static class ServicioVendedores
     {
-        public static readonly string[] RolesPosibles = { Roles.Vendedor, Roles.Administrador };
 
         // Letras sin tildes, números, punto, guion y guion bajo: "juan.perez", "admin"
         private static readonly Regex FormatoUsuario = new Regex(@"^[A-Za-z0-9._\-]{3,50}$");
@@ -40,7 +38,7 @@ namespace Aplicacion_Distribuidora.Services
                 return null;
 
             if (!vendedor.Activo)
-                throw new InvalidOperationException("Esta cuenta está dada de baja. Pedile a un administrador que la reactive.");
+                throw new InvalidOperationException("Esta cuenta está dada de baja. Pedile a otra persona de la familia que la reactive desde Usuarios.");
 
             if (!ServicioContrasenas.EstaCifrada(vendedor.Contrasena))
             {
@@ -51,7 +49,7 @@ namespace Aplicacion_Distribuidora.Services
         }
 
         // Errores por campo (vacío si está todo bien). vendedorId: la cuenta que se modifica, o null si es nueva.
-        // Claves: Nombre, Apellido, DNI, Usuario, Rol, Contrasena
+        // Claves: Nombre, Apellido, DNI, Usuario, Contrasena
         public static Dictionary<string, string> Validar(AppDbContext db, DatosVendedor d, int? vendedorId = null)
         {
             var errores = new Dictionary<string, string>();
@@ -68,9 +66,6 @@ namespace Aplicacion_Distribuidora.Services
                 errores["Usuario"] = "El usuario lleva de 3 a 50 letras (sin tildes), números, puntos o guiones, sin espacios.";
             else if (db.Vendedores.Any(v => v.Usuario == usuario && v.Id != vendedorId))
                 errores["Usuario"] = "Ya hay una cuenta con ese usuario.";
-
-            if (!RolesPosibles.Contains(d.Rol))
-                errores["Rol"] = "Elegí el rol.";
 
             // Al modificar, la contraseña es opcional: solo se cambia si se escribe una nueva
             bool cambiaContrasena = vendedorId == null || !string.IsNullOrEmpty(d.Contrasena);
@@ -93,7 +88,7 @@ namespace Aplicacion_Distribuidora.Services
             vendedor.Apellido = ValidacionCliente.Capitalizar(datos.Apellido);
             vendedor.DNI = datos.DNI.Trim();
             vendedor.Usuario = datos.Usuario.Trim();
-            vendedor.Rol = datos.Rol;
+            vendedor.Rol = Roles.Administrador;
             if (!string.IsNullOrEmpty(datos.Contrasena))
                 vendedor.Contrasena = ServicioContrasenas.Cifrar(datos.Contrasena);
         }
@@ -116,9 +111,6 @@ namespace Aplicacion_Distribuidora.Services
 
             ControlarDatos(db, datos, vendedorId);
 
-            if (EsAdministrador(vendedor) && datos.Rol != Roles.Administrador)
-                ControlarQueQuedeOtroAdministrador(db, vendedorId, "pasarlo a vendedor");
-
             CopiarDatos(datos, vendedor);
             db.SaveChanges();
         }
@@ -132,9 +124,6 @@ namespace Aplicacion_Distribuidora.Services
 
             if (vendedorId == usuarioActualId)
                 throw new InvalidOperationException("No podés dar de baja tu propia cuenta.");
-
-            if (EsAdministrador(vendedor))
-                ControlarQueQuedeOtroAdministrador(db, vendedorId, "darlo de baja");
 
             vendedor.Activo = false;
             db.SaveChanges();
@@ -166,17 +155,6 @@ namespace Aplicacion_Distribuidora.Services
             db.SaveChanges();
         }
 
-        private static bool EsAdministrador(Vendedor vendedor) =>
-            vendedor.Activo && vendedor.Rol == Roles.Administrador;
-
-        private static void ControlarQueQuedeOtroAdministrador(AppDbContext db, int vendedorId, string accion)
-        {
-            bool hayOtro = db.Vendedores.Any(v => v.Id != vendedorId && v.Activo && v.Rol == Roles.Administrador);
-            if (!hayOtro)
-                throw new InvalidOperationException(
-                    $"Es el único administrador activo: no se puede {accion}, porque nadie podría administrar las cuentas. " +
-                    "Primero dale el rol de administrador a otra cuenta.");
-        }
     }
 
     // Los datos del formulario de Usuarios tienen errores. Errores: mensaje por campo

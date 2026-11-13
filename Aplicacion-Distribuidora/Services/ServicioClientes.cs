@@ -83,6 +83,7 @@ namespace Aplicacion_Distribuidora.Services
             cliente.Telefono = datos.Telefono.ToString();
             cliente.Direccion = datos.Direccion.ToString();
             cliente.FormaDePago = datos.TipoDeCliente;
+            cliente.ListaPrecios = datos.ListaPrecios;
         }
 
         // Si el DNI es de un cliente dado de baja, no se crea otro: se lo reactiva con los datos nuevos

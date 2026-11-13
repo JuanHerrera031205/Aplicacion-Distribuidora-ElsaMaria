@@ -927,5 +927,60 @@
             </Style.Resources>
         </Style>
 
+        <!-- Explicación de cómo se usa una pantalla, escondida detrás de un botón "ℹ Ayuda" que se despliega
+             al hacerle clic (así la pantalla no queda llena de texto). Uso:
+             <Expander Style="{StaticResource Ayuda}"><TextBlock TextWrapping="Wrap" Text="..."/></Expander> -->
+        <Style x:Key="Ayuda" TargetType="Expander">
+            <Setter Property="Header" Value="Ayuda"/>
+            <Setter Property="Foreground" Value="#A9A59D"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="IsExpanded" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <StackPanel>
+                            <ToggleButton Content="{TemplateBinding Header}"
+                                          HorizontalAlignment="Left"
+                                          Focusable="False"
+                                          Cursor="Hand"
+                                          ToolTip="Mostrar u ocultar la explicación"
+                                          IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Fondo" Background="Transparent" BorderBrush="#8FAFC4"
+                                                BorderThickness="1" CornerRadius="12" Padding="10,2">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="ℹ " Foreground="#8FAFC4" FontWeight="Bold" FontSize="12"/>
+                                                <ContentPresenter TextElement.Foreground="#8FAFC4" TextElement.FontSize="12"
+                                                                  VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="Flecha" Text="  ▾" Foreground="#8FAFC4" FontSize="12"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Fondo" Property="Background" Value="#30343A"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Flecha" Property="Text" Value="  ▴"/>
+                                                <Setter TargetName="Fondo" Property="Background" Value="#30343A"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Border x:Name="Contenido" Visibility="Collapsed" Margin="0,6,0,0" Padding="12,8"
+                                    Background="#2B2E33" BorderBrush="#3B4047" BorderThickness="1" CornerRadius="4">
+                                <ContentPresenter/>
+                            </Border>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="Contenido" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Application.Resources>
 </Application>

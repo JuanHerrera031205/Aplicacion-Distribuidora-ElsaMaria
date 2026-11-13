@@ -150,6 +150,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- Solo lectura: se completa con el tipo del cliente elegido y no se puede cambiar acá -->
@@ -187,9 +188,18 @@
                 </ComboBox>
             </StackPanel>
 
+            <!-- Día en que se entrega (o lo retira el cliente). Por defecto, hoy. -->
+            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,12,10,0">
+                <TextBlock Text="Fecha de entrega" Foreground="#CFCAC1" Margin="0,0,0,5"/>
+                <DatePicker x:Name="DpFechaEntrega" Height="40"/>
+            </StackPanel>
+            <!-- Lista de precios del cliente elegido -->
+            <TextBlock x:Name="TxtListaPrecios" Grid.Row="1" Grid.Column="1" Margin="10,12,0,0"
+                       VerticalAlignment="Bottom" Foreground="#A9A59D" FontSize="13" TextWrapping="Wrap"/>
+
             <!-- Solo para clientes de contado: si paga en el momento, el pago se registra junto con el pedido
                  (sin ir a "Registrar pago"). Tag: método de pago, o vacío si se cobra después -->
-            <StackPanel x:Name="PanelCobro" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Visibility="Collapsed">
+            <StackPanel x:Name="PanelCobro" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,12,0,0" Visibility="Collapsed">
                 <TextBlock Text="Cobro" Foreground="#CFCAC1" Margin="0,0,0,5"/>
                 <ComboBox x:Name="CmbCobro" Height="40" FontSize="14">
                     <ComboBoxItem Content="Se cobra después (en Registrar pago)" Tag="" IsSelected="True"/>
@@ -259,6 +269,7 @@
                     <DataGridTextColumn Header="Producto" Binding="{Binding NombreProducto}" Width="*" MinWidth="160"/>
                     <DataGridTextColumn Header="Cantidad" Binding="{Binding Cantidad}" Width="75"/>
                     <DataGridTextColumn Header="Precio Unit." Binding="{Binding PrecioUnitario, StringFormat=\{0:C\}}" Width="95"/>
+                    <DataGridCheckBoxColumn Header="Mayorista" Binding="{Binding EsPrecioMayorista, Mode=OneWay}" Width="80"/>
                     <DataGridTextColumn Header="Subtotal" Binding="{Binding Subtotal, StringFormat=\{0:C\}}" Width="95"/>
                     <!-- Quitar una línea sin tener que cancelar todo el pedido (como en Registrar productos) -->
                     <DataGridTemplateColumn Width="Auto">

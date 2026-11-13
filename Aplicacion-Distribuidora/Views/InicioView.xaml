@@ -1,4 +1,4 @@
-<UserControl x:Class="Aplicacion_Distribuidora.Views.InicioView"
+﻿<UserControl x:Class="Aplicacion_Distribuidora.Views.InicioView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -284,7 +284,7 @@
                                 <Button Content="📋 Pedido" ToolTip="Registrar pedido" Style="{StaticResource AccionRapida}" Click="BtnRegistrarPedido_Click"/>
                                 <Button Content="👤 Cliente" ToolTip="Registrar cliente" Style="{StaticResource AccionRapida}" Click="BtnRegistrarCliente_Click"/>
                                 <Button Content="💰 Pago" ToolTip="Registrar pago" Style="{StaticResource AccionRapida}" Click="BtnRegistrarPago_Click"/>
-                                <Button Content="📦 Productos" ToolTip="Registrar productos" Style="{StaticResource AccionRapida}" Click="BtnRegistrarProductos_Click"/>
+                                <Button Content="📦 Productos" ToolTip="Registrar compra de mercadería" Style="{StaticResource AccionRapida}" Click="BtnRegistrarProductos_Click"/>
                                 <Button x:Name="BtnVerReportes" Content="📈 Reportes" ToolTip="Ver reportes" Style="{StaticResource AccionRapida}"
                                         Click="BtnVerReportes_Click"/>
                             </UniformGrid>

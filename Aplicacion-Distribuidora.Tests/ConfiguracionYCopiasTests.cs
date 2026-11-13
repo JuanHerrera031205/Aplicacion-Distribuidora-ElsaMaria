@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Aplicacion_Distribuidora.Data;
 using Aplicacion_Distribuidora.Models;
 using Aplicacion_Distribuidora.Services;
@@ -180,7 +180,7 @@ namespace Aplicacion_Distribuidora.Tests
                     principal.Close();
 
                     var vendedor = new MainWindow(new Vendedor { Id = 1, Usuario = "ven", Rol = "Vendedor" });
-                    Assert.Equal(System.Windows.Visibility.Collapsed,
+                    Assert.Equal(System.Windows.Visibility.Visible,
                         ((System.Windows.FrameworkElement)vendedor.FindName("SeccionAdministracion")).Visibility);
                     vendedor.Close();
                 }

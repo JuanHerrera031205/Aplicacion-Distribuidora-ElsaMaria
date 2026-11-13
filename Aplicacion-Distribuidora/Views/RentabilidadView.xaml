@@ -1,0 +1,147 @@
+<UserControl x:Class="Aplicacion_Distribuidora.Views.RentabilidadView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <Style x:Key="Etiqueta" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A9A59D"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="Numero" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#E6E1D8"/>
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Ganancia de lo vendido: precio de venta menos el costo de cada producto, y lo que queda después de los gastos -->
+    <Grid Background="#25282C" Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Ganancias" Style="{StaticResource TituloPantalla}"/>
+
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="150"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="200"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Desde" Style="{StaticResource EtiquetaCampo}"/>
+                <DatePicker x:Name="DpDesde" Height="40" SelectedDateChanged="Filtro_Cambio"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Hasta" Style="{StaticResource EtiquetaCampo}"/>
+                <DatePicker x:Name="DpHasta" Height="40" SelectedDateChanged="Filtro_Cambio"/>
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+                <TextBlock Text="Categoría" Style="{StaticResource EtiquetaCampo}"/>
+                <ComboBox x:Name="CmbCategoria" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio"/>
+            </StackPanel>
+            <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="Este mes" Style="{StaticResource BotonFila}" Height="40" Margin="0,0,8,0"
+                        Foreground="#8FB3A6" BorderBrush="#8FB3A6" Click="BtnEsteMes_Click"/>
+                <Button Content="Mes pasado" Style="{StaticResource BotonFila}" Height="40"
+                        Foreground="#8FB3A6" BorderBrush="#8FB3A6" Click="BtnMesPasado_Click"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Tarjetas -->
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Vendido" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtVentas" Style="{StaticResource Numero}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Costo de lo vendido" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtCosto" Style="{StaticResource Numero}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Ganancia bruta" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtGanancia" Style="{StaticResource Numero}" Foreground="#A8C08A"/>
+                    <TextBlock x:Name="TxtMargen" Style="{StaticResource Etiqueta}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="6" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Gastos del negocio" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtGastos" Style="{StaticResource Numero}" Foreground="#CC8B7E"/>
+                    <TextBlock x:Name="TxtGastosNota" Style="{StaticResource Etiqueta}" FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="8" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Resultado" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtResultado" Style="{StaticResource Numero}"/>
+                    <TextBlock Text="Ganancia bruta − gastos" Style="{StaticResource Etiqueta}" FontSize="11"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <TextBlock x:Name="TxtAvisoCosto" Grid.Row="3" Foreground="#D9C27E" FontSize="13" TextWrapping="Wrap"
+                   Margin="0,0,0,10" Visibility="Collapsed"/>
+
+        <Border Grid.Row="4" Style="{StaticResource Tarjeta}">
+            <Grid>
+                <DataGrid x:Name="DgProductos"
+                          Background="#30343A"
+                          Foreground="#CFCAC1"
+                          BorderBrush="#8FB3A6"
+                          BorderThickness="1"
+                          RowBackground="#30343A"
+                          AlternatingRowBackground="#3B4047"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SinCosto}" Value="True">
+                                    <Setter Property="Foreground" Value="#D9C27E"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="75"/>
+                        <DataGridTextColumn Header="Producto" Binding="{Binding Producto}" Width="*" MinWidth="180"/>
+                        <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria}" Width="110"/>
+                        <DataGridTextColumn Header="Unidades" Binding="{Binding Unidades}" Width="80"/>
+                        <DataGridTextColumn Header="Vendido" Binding="{Binding Ventas, StringFormat=\{0:C\}}" Width="115"/>
+                        <DataGridTextColumn Header="Costo" Binding="{Binding Costo, StringFormat=\{0:C\}}" Width="115"/>
+                        <DataGridTextColumn Header="Ganancia" Binding="{Binding Ganancia, StringFormat=\{0:C\}}" Width="115"/>
+                        <DataGridTextColumn Header="Margen" Binding="{Binding MargenTexto}" SortMemberPath="Margen" Width="80"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock x:Name="TxtListaVacia" Text="No hubo ventas en estas fechas."
+                           Style="{StaticResource TextoVacio}" Visibility="Collapsed"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

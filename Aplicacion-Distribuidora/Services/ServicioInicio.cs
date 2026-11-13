@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Aplicacion_Distribuidora.Data;
@@ -73,7 +73,7 @@ namespace Aplicacion_Distribuidora.Services
                 })
                 .ToList();
 
-        // Pedidos sin entregar ni cancelar, empezando por el más viejo
+        // Pedidos sin entregar ni cancelar, por día de entrega (los atrasados primero)
         public static List<EntregaProxima> EntregasProximas(AppDbContext db, DateTime hoy)
         {
             // Como lista: con C# 14 el Contains de un arreglo no se puede traducir a SQL
@@ -81,7 +81,7 @@ namespace Aplicacion_Distribuidora.Services
             return db.Pedidos
                 .Include(p => p.Cliente)
                 .Where(p => sinEntregar.Contains(p.Estado))
-                .OrderBy(p => p.Fecha).ThenBy(p => p.Id)
+                .OrderBy(p => p.FechaEntrega).ThenBy(p => p.Fecha).ThenBy(p => p.Id)
                 .Take(FilasPorLista)
                 .ToList()
                 .Select(p => new EntregaProxima
@@ -89,9 +89,10 @@ namespace Aplicacion_Distribuidora.Services
                     PedidoId = p.Id,
                     Cliente = p.Cliente.NombreCompleto,
                     Direccion = p.TipoEntrega == "Retiro" ? "Retira en el local" : p.Cliente.Direccion,
-                    Fecha = p.Fecha,
+                    Fecha = p.FechaEntrega,
                     Estado = p.Estado,
-                    EsHoy = p.Fecha.Date == hoy
+                    EsHoy = p.FechaEntrega.Date == hoy,
+                    Atrasada = p.FechaEntrega.Date < hoy
                 })
                 .ToList();
         }

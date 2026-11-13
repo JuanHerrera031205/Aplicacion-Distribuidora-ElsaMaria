@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Aplicacion_Distribuidora.Services;
 
@@ -44,8 +44,7 @@ namespace Aplicacion_Distribuidora.Models
         public string ColorEstado { get; set; }
     }
 
-    // Pedido todavía sin entregar. El pedido no guarda una fecha de entrega aparte:
-    // se usa la fecha en que se registró (los más viejos son los más urgentes).
+    // Pedido todavía sin entregar, con el día en que se tiene que entregar
     public class EntregaProxima
     {
         public int PedidoId { get; set; }
@@ -54,8 +53,9 @@ namespace Aplicacion_Distribuidora.Models
         public DateTime Fecha { get; set; }
         public string Estado { get; set; }
         public bool EsHoy { get; set; }
+        public bool Atrasada { get; set; }
 
-        public string FechaTexto => EsHoy ? $"Hoy {Fecha:HH:mm}" : Fecha.ToString("dd/MM HH:mm");
+        public string FechaTexto => EsHoy ? "Hoy" : Atrasada ? $"Atrasado ({Fecha:dd/MM})" : Fecha.ToString("ddd dd/MM");
         public string EstadoTexto => TextoPantalla.Mostrar(Estado);
         public string ColorEstado { get; set; }
     }

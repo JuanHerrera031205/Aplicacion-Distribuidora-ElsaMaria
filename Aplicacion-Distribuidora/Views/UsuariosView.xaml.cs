@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -10,7 +10,7 @@ using Aplicacion_Distribuidora.Services;
 
 namespace Aplicacion_Distribuidora.Views
 {
-    // Administración de cuentas (vendedores y administradores). Solo la ven los administradores.
+    // Cuentas de las personas que usan el programa (todas ven todo).
     public partial class UsuariosView : UserControl, IVistaActualizable
     {
         // Quien está usando el programa: no puede darse de baja a sí mismo
@@ -32,14 +32,42 @@ namespace Aplicacion_Distribuidora.Views
                 ["Apellido"] = (TxtApellido, ErrApellido),
                 ["DNI"] = (TxtDNI, ErrDNI),
                 ["Usuario"] = (TxtUsuario, ErrUsuario),
-                ["Rol"] = (CmbRol, ErrRol),
                 ["Contrasena"] = (TxtContrasena, ErrContrasena)
             };
 
+            TxtTituloContrasena.Text = $"🔑 Cambiar mi contraseña (cuenta {usuarioActual.Usuario})";
             CargarCuentas();
         }
 
         public void Actualizar() => CargarCuentas();
+
+        // Cada uno cambia la contraseña de su propia cuenta, sabiendo la actual
+        private void BtnCambiarContrasena_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                using (var db = new AppDbContext())
+                    ServicioVendedores.CambiarContrasena(db, _usuarioActual.Id, TxtActual.Password, TxtNueva.Password, TxtRepetida.Password);
+
+                TxtActual.Password = TxtNueva.Password = TxtRepetida.Password = "";
+                MostrarMensajeContrasena("Contraseña cambiada. La próxima vez iniciá sesión con la nueva.", "#A8C08A");
+            }
+            catch (InvalidOperationException ex)
+            {
+                MostrarMensajeContrasena(ex.Message, "#CC8B7E");
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "cambiar la contraseña");
+            }
+        }
+
+        private void MostrarMensajeContrasena(string mensaje, string color)
+        {
+            TxtMensajeContrasena.Text = mensaje;
+            TxtMensajeContrasena.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            TxtMensajeContrasena.Visibility = Visibility.Visible;
+        }
 
         private void CargarCuentas()
         {
@@ -65,7 +93,6 @@ namespace Aplicacion_Distribuidora.Views
             Apellido = TxtApellido.Text,
             DNI = TxtDNI.Text,
             Usuario = TxtUsuario.Text,
-            Rol = (CmbRol.SelectedItem as ComboBoxItem)?.Tag as string ?? "",
             Contrasena = TxtContrasena.Password,
             ContrasenaRepetida = TxtContrasenaRepetida.Password
         };
@@ -127,7 +154,6 @@ namespace Aplicacion_Distribuidora.Views
             TxtApellido.Text = vendedor.Apellido;
             TxtDNI.Text = vendedor.DNI;
             TxtUsuario.Text = vendedor.Usuario;
-            CmbRol.SelectedItem = CmbRol.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == vendedor.Rol);
 
             TxtTituloFormulario.Text = $"Modificar cuenta: {vendedor.Usuario}";
             TxtAyudaContrasena.Text = "Dejala vacía para no cambiarla. Si se escribe una nueva, mínimo 6 caracteres.";
@@ -207,13 +233,12 @@ namespace Aplicacion_Distribuidora.Views
                 campo.Text = "";
             TxtContrasena.Password = "";
             TxtContrasenaRepetida.Password = "";
-            CmbRol.SelectedItem = null;
             MostrarErrores(new Dictionary<string, string>());
             TxtMensaje.Visibility = Visibility.Collapsed;
 
             _editandoId = null;
             TxtTituloFormulario.Text = "Nueva cuenta";
-            TxtAyudaContrasena.Text = "Mínimo 6 caracteres. Se guarda cifrada: nadie puede verla, ni siquiera un administrador.";
+            TxtAyudaContrasena.Text = "Mínimo 6 caracteres. Se guarda cifrada: nadie puede verla.";
             BtnGuardar.Content = "✔ Crear cuenta";
             BtnCancelar.Content = "Limpiar";
         }

@@ -88,6 +88,7 @@
                             <DataGridTextColumn Header="Teléfono" Binding="{Binding Telefono}" Width="140"/>
                             <DataGridTextColumn Header="Dirección" Binding="{Binding Direccion}" Width="*" MinWidth="150"/>
                             <DataGridTextColumn Header="Tipo de cliente" Binding="{Binding FormaDePago, Converter={StaticResource TextoPantalla}}" Width="115"/>
+                            <DataGridTextColumn Header="Lista" Binding="{Binding ListaPrecios}" Width="85"/>
                             <!-- Lo que falta pagar de sus pedidos (contado o cuenta corriente) -->
                             <DataGridTextColumn Header="Debe" Binding="{Binding Debe, StringFormat=\{0:C\}}" Width="95"/>
                             <!-- Ancho automático: la columna se ajusta a los botones -->

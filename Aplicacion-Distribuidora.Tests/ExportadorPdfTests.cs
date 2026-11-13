@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Printing;
 using System.Windows.Documents;
 using Aplicacion_Distribuidora.Models;
@@ -78,6 +78,29 @@ namespace Aplicacion_Distribuidora.Tests
             });
         }
 
+        // "Descargar" de la vista previa: PDF en hoja A4, sin el cuadro de impresión
+        [Fact]
+        public void Descargar_GeneraElPdf()
+        {
+            EnSta(() =>
+            {
+                if (ExportadorPdf.ImpresoraPdf() == null)
+                    return;
+
+                string ruta = Path.Combine(Path.GetTempPath(), $"descarga {Guid.NewGuid():N}.pdf");
+                try
+                {
+                    var paradas = new List<ParadaReparto> { new ParadaReparto { PedidoId = 1, Cliente = "Ana", Productos = "1 × Agua" } };
+                    ExportadorPdf.Descargar(DocumentosImpresos.HojaDeReparto(paradas, DateTime.Now, Negocio), TituloCaja, ruta);
+                    Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(ruta), 0, 5));
+                }
+                finally
+                {
+                    File.Delete(ruta);
+                }
+            });
+        }
+
         [Fact]
         public void Guardar_ConElArchivoAbiertoEnOtroPrograma_Falla()
         {
@@ -91,9 +114,10 @@ namespace Aplicacion_Distribuidora.Tests
                 File.WriteAllText(ruta, "contenido anterior");
                 try
                 {
+                    // Tiene que avisar claramente (antes no avisaba y se creía que el PDF se había guardado)
                     using (new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.None))
-                        Assert.ThrowsAny<Exception>(() =>
-                            ExportadorPdf.Guardar(HojaDeReparto(), cola, cola.DefaultPrintTicket, TituloCaja, ruta));
+                        Assert.Contains("abierto en otro programa", Assert.Throws<InvalidOperationException>(() =>
+                            ExportadorPdf.Guardar(HojaDeReparto(), cola, cola.DefaultPrintTicket, TituloCaja, ruta)).Message);
 
                     Assert.Equal("contenido anterior", File.ReadAllText(ruta));
                 }

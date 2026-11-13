@@ -48,6 +48,8 @@ Guía para dejar funcionando la base de datos del programa **Distribuidora Elsa 
 3. Al final tiene que decir **"Instalación terminada."** en verde.
 
 > Se puede volver a ejecutar sin problema: no borra datos. Sirve también para **actualizar** la base cuando se instala una versión nueva del programa.
+>
+> El programa también puede actualizar la base solo: si al iniciar sesión detecta que la base es de una versión anterior, pregunta si se actualiza, hace antes una copia de seguridad y la actualiza.
 
 ## Paso 3: archivo de configuración (solo si el instalador no lo creó)
 
@@ -80,7 +82,7 @@ Junto a `Aplicacion-Distribuidora.exe` tiene que haber un archivo **`configuraci
    - **Usuario:** `admin`
    - **Contraseña:** `Cambiar.123`
 2. Cambiar la contraseña enseguida: botón **🔑 Cambiar mi contraseña** (arriba a la derecha).
-3. En **Administración → Usuarios**: completar los datos reales del administrador y crear las cuentas de los vendedores.
+3. En **Administración → Usuarios**: completar los datos reales del administrador y crear una cuenta para cada integrante de la familia (todas ven todo el programa).
 4. En **Administración → Copias de seguridad**: hacer la primera copia.
 
 > Si se restauró una copia de otra PC, la cuenta `admin` no se crea: se entra con los mismos usuarios y contraseñas que en la otra PC.
@@ -145,7 +147,19 @@ set MYSQL="C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"
 
 ---
 
+## Copias de seguridad automáticas
+
+El programa hace una copia de seguridad cada vez que se cierra (y al iniciar sesión, si pasó más de un día sin copias). Se guardan en la carpeta de copias (`CarpetaCopias` en `configuracion.json`; por defecto `Documentos\Distribuidora Elsa María\Copias de seguridad`). Se conservan las últimas 30 automáticas; las que se hacen a mano desde *Copias de seguridad* no se borran nunca. Conviene igual guardar una copia en un pendrive cada tanto.
+
+---
+
 ## Para quien desarrolla el programa
+
+Las pruebas automáticas crean y borran la base `DBDistribuidora_Pruebas` con el mismo usuario de `configuracion.json`. Si el programa usa el usuario `distribuidora` (no `root`), hay que darle permiso sobre esa base una sola vez, como root:
+
+```sql
+GRANT ALL PRIVILEGES ON `DBDistribuidora\_Pruebas`.* TO 'distribuidora'@'localhost';
+```
 
 Cada vez que se agrega una migración, hay que regenerar `02-crear-tablas.sql` desde la carpeta raíz del repositorio:
 

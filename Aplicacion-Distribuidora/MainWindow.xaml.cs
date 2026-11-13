@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Aplicacion_Distribuidora.Models;
@@ -25,12 +26,14 @@ namespace Aplicacion_Distribuidora
             InitializeComponent();
             EscalaPantalla.Seguir(this);
             _vendedorActual = vendedor;
-            TxtCuenta.Text = vendedor.Usuario;
             Errores.Usuario = vendedor.Usuario;
 
-            SeccionAdministracion.Visibility = vendedor.EsAdministrador ? Visibility.Visible : Visibility.Collapsed;
             // Al entrar se muestra el resumen del negocio
             MostrarVista(CrearInicio, BtnInicio);
+
+            // Copia automática si hace más de un día que no hay ninguna (sin frenar la pantalla), y otra al cerrar
+            Task.Run(() => ServicioCopias.CopiaAutomatica(soloSiHaceFalta: true));
+            Closing += (s, e) => ServicioCopias.CopiaAutomatica(soloSiHaceFalta: false);
         }
 
         private void BtnInicio_Click(object sender, RoutedEventArgs e)
@@ -52,22 +55,13 @@ namespace Aplicacion_Distribuidora
             inicio.RegistrarClienteClick += (s, e) => BtnClientes_Click(s, null);
             inicio.RegistrarPagoClick += (s, e) => BtnRegistrarPago_Click(s, null);
             inicio.RegistrarProductosClick += (s, e) => BtnRegistrarProducto_Click(s, null);
-            inicio.VerReportesClick += (s, e) =>
-            {
-                // El Inicio ya oculta estos botones al vendedor; se controla igual por las dudas
-                if (_vendedorActual.EsAdministrador)
-                    BtnReportes_Click(s, null);
-            };
+            inicio.VerReportesClick += (s, e) => BtnReportes_Click(s, null);
 
             inicio.VerStockBajoClick += (s, e) =>
-                MostrarVista(() => new StockView(), BtnStock).ChkSoloBajos.IsChecked = true;
+                MostrarVista(CrearStock, BtnStock).ChkSoloBajos.IsChecked = true;
             inicio.VerClientesConDeudaClick += (s, e) =>
                 MostrarVista(CrearListaClientes, BtnListaClientes).ChkSoloDeudores.IsChecked = true;
-            inicio.CopiasSeguridadClick += (s, e) =>
-            {
-                if (_vendedorActual.EsAdministrador)
-                    BtnCopias_Click(s, null);
-            };
+            inicio.CopiasSeguridadClick += (s, e) => BtnCopias_Click(s, null);
 
             return inicio;
         }
@@ -84,7 +78,79 @@ namespace Aplicacion_Distribuidora
         }
 
         private ConsultarEstadoPedidoView MostrarPedidos() =>
-            MostrarVista(() => new ConsultarEstadoPedidoView(), BtnEstadoPedido);
+            MostrarVista(CrearEstadoPedidos, BtnEstadoPedido);
+
+        // "Modificar pedido" en el detalle de un pedido abre el módulo Modificar pedido con ese pedido,
+        // y al guardar se vuelve al detalle (ya con los cambios)
+        private bool _modificacionDesdeEstado;
+
+        private ConsultarEstadoPedidoView CrearEstadoPedidos()
+        {
+            var vista = new ConsultarEstadoPedidoView(_vendedorActual);
+            vista.ModificarPedido += pedidoId =>
+            {
+                var modificar = MostrarVista(CrearModificarPedido, BtnModificarPedido);
+                _modificacionDesdeEstado = modificar.CargarPedido(pedidoId);
+            };
+            return vista;
+        }
+
+        private ModificarPedidoView CrearModificarPedido()
+        {
+            var vista = new ModificarPedidoView(_vendedorActual);
+            vista.PedidoGuardado += pedidoId =>
+            {
+                if (!_modificacionDesdeEstado)
+                    return;
+                _modificacionDesdeEstado = false;
+                MostrarPedidos().MostrarPedido(pedidoId);
+            };
+            return vista;
+        }
+
+        private void BtnModificarPedido_Click(object sender, RoutedEventArgs e)
+        {
+            _modificacionDesdeEstado = false;
+            MostrarVista(CrearModificarPedido, BtnModificarPedido);
+        }
+
+        // "Historial" de un producto en Stock abre Movimientos de stock con ese producto
+        private StockView CrearStock()
+        {
+            var vista = new StockView(_vendedorActual);
+            vista.VerHistorial += producto =>
+                MostrarVista(() => new MovimientosStockView(), BtnMovimientos).MostrarProducto(producto);
+            return vista;
+        }
+
+        private void BtnMovimientos_Click(object sender, RoutedEventArgs e)
+        {
+            MostrarVista(() => new MovimientosStockView(), BtnMovimientos);
+        }
+
+        // "Compras" de un proveedor abre el historial de compras filtrado por él
+        private ProveedoresView CrearProveedores()
+        {
+            var vista = new ProveedoresView();
+            vista.VerCompras += proveedorId =>
+                MostrarVista(() => new ComprasView(), BtnCompras).MostrarProveedor(proveedorId);
+            return vista;
+        }
+
+        private void BtnProveedores_Click(object sender, RoutedEventArgs e)
+        {
+            MostrarVista(CrearProveedores, BtnProveedores);
+        }
+
+        private void BtnCompras_Click(object sender, RoutedEventArgs e)
+        {
+            MostrarVista(() => new ComprasView(), BtnCompras);
+        }
+
+        private void BtnGanancias_Click(object sender, RoutedEventArgs e)
+        {
+            MostrarVista(() => new RentabilidadView(), BtnGanancias);
+        }
 
         // Muestra una vista en el área de contenido y resalta su botón en el menú.
         // Si la vista ya se había abierto, se reutiliza (con lo escrito) y se actualizan sus datos.
@@ -110,6 +176,7 @@ namespace Aplicacion_Distribuidora
             boton.Background = new SolidColorBrush(
                 (Color)ColorConverter.ConvertFromString("#3B4047"));
             _botonActivo = boton;
+            AbrirSeccionDe(boton);
             return (T)vista;
         }
 
@@ -184,12 +251,12 @@ namespace Aplicacion_Distribuidora
 
         private void BtnRegistrarProducto_Click(object sender, RoutedEventArgs e)
         {
-            MostrarVista(() => new RegistrarProductoView(), BtnRegistrarProducto);
+            MostrarVista(() => new RegistrarProductoView(_vendedorActual), BtnRegistrarProducto);
         }
 
         private void BtnStock_Click(object sender, RoutedEventArgs e)
         {
-            MostrarVista(() => new StockView(), BtnStock);
+            MostrarVista(CrearStock, BtnStock);
         }
 
         private void BtnRegistrarPago_Click(object sender, RoutedEventArgs e)
@@ -204,7 +271,7 @@ namespace Aplicacion_Distribuidora
 
         private void BtnCaja_Click(object sender, RoutedEventArgs e)
         {
-            MostrarVista(() => new CajaView(), BtnCaja);
+            MostrarVista(() => new CajaView(_vendedorActual), BtnCaja);
         }
 
         private void BtnUsuarios_Click(object sender, RoutedEventArgs e)
@@ -212,9 +279,69 @@ namespace Aplicacion_Distribuidora
             MostrarVista(() => new UsuariosView(_vendedorActual), BtnUsuarios);
         }
 
-        private void BtnMiContrasena_Click(object sender, RoutedEventArgs e)
+        // ---------- Secciones del menú (PEDIDOS, CLIENTES, ...) que se pliegan y despliegan ----------
+
+        // Click en el título de una sección: sus módulos se despliegan hacia abajo o se pliegan hacia arriba
+        private void TituloSeccion_Click(object sender, RoutedEventArgs e)
         {
-            MostrarVista(() => new CambiarContrasenaView(_vendedorActual), BtnMiContrasena);
+            if (sender is ToggleButton titulo && titulo.Tag is string nombre && FindName(nombre) is FrameworkElement grupo)
+                MostrarSeccion(grupo, titulo.IsChecked == true);
+        }
+
+        // Si se abre un módulo de una sección plegada (por ejemplo, desde un acceso del Inicio), la sección se despliega
+        private void AbrirSeccionDe(Button boton)
+        {
+            if (boton.Parent is StackPanel grupo && grupo.Name.StartsWith("Grupo")
+                && FindName("Titulo" + grupo.Name.Substring(5)) is ToggleButton titulo && titulo.IsChecked != true)
+            {
+                titulo.IsChecked = true;
+                MostrarSeccion(grupo, true);
+            }
+        }
+
+        public static void MostrarSeccion(FrameworkElement grupo, bool visible, bool animar = true)
+        {
+            if (grupo.LayoutTransform is not ScaleTransform escala || escala.IsFrozen)
+                grupo.LayoutTransform = escala = new ScaleTransform(1, visible ? 0 : 1);
+
+            double destino = visible ? 1 : 0;
+            if (!animar)
+            {
+                escala.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                escala.ScaleY = destino;
+                grupo.Opacity = destino;
+                return;
+            }
+            var duracion = TimeSpan.FromMilliseconds(DuracionTransicionMs - 50);
+            var suavizado = new CubicEase { EasingMode = EasingMode.EaseInOut };
+            escala.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(destino, duracion) { EasingFunction = suavizado });
+            grupo.BeginAnimation(OpacityProperty, new DoubleAnimation(destino, duracion) { EasingFunction = suavizado });
+        }
+
+        // ---------- Menú lateral desplegable ----------
+
+        public const double AnchoMenu = 250;
+        private bool _menuVisible = true;
+        public bool MenuVisible => _menuVisible;
+
+        private void BtnMenu_Click(object sender, RoutedEventArgs e) => MostrarMenu(!_menuVisible);
+
+        // Abre o cierra el menú deslizándolo de izquierda a derecha (y al revés). El contenido ocupa el espacio libre.
+        public void MostrarMenu(bool visible, bool animar = true)
+        {
+            _menuVisible = visible;
+            double destino = visible ? AnchoMenu : 0;
+            if (!animar)
+            {
+                PanelMenu.BeginAnimation(WidthProperty, null);
+                PanelMenu.Width = destino;
+                return;
+            }
+            var animacion = new DoubleAnimation(destino, TimeSpan.FromMilliseconds(DuracionTransicionMs))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            };
+            PanelMenu.BeginAnimation(WidthProperty, animacion);
         }
 
         // Vuelve a la pantalla de inicio de sesión (por ejemplo, para que entre otra persona)

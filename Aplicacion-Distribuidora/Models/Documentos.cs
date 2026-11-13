@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -19,6 +19,7 @@ namespace Aplicacion_Distribuidora.Models
     {
         public int Id { get; set; }
         public DateTime Fecha { get; set; }
+        public DateTime FechaEntrega { get; set; }
         public string Cliente { get; set; }
         public string Dni { get; set; }
         public string Direccion { get; set; }

@@ -871,5 +871,532 @@ DELIMITER ;
 CALL MigrationsScript();
 DROP PROCEDURE MigrationsScript;
 
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113083556_MovimientosStock') THEN
+
+    CREATE TABLE `MovimientosStock` (
+        `Id` int NOT NULL AUTO_INCREMENT,
+        `Fecha` datetime(6) NOT NULL,
+        `ProductoId` int NOT NULL,
+        `Tipo` varchar(30) CHARACTER SET utf8mb4 NOT NULL,
+        `Cantidad` int NOT NULL,
+        `StockAnterior` int NOT NULL,
+        `StockResultante` int NOT NULL,
+        `Motivo` varchar(60) CHARACTER SET utf8mb4 NULL,
+        `Observacion` varchar(200) CHARACTER SET utf8mb4 NULL,
+        `PedidoId` int NULL,
+        `VendedorId` int NULL,
+        CONSTRAINT `PK_MovimientosStock` PRIMARY KEY (`Id`),
+        CONSTRAINT `FK_MovimientosStock_Pedidos_PedidoId` FOREIGN KEY (`PedidoId`) REFERENCES `Pedidos` (`Id`) ON DELETE RESTRICT,
+        CONSTRAINT `FK_MovimientosStock_Productos_ProductoId` FOREIGN KEY (`ProductoId`) REFERENCES `Productos` (`Id`) ON DELETE CASCADE,
+        CONSTRAINT `FK_MovimientosStock_Vendedores_VendedorId` FOREIGN KEY (`VendedorId`) REFERENCES `Vendedores` (`Id`) ON DELETE RESTRICT
+    ) CHARACTER SET=utf8mb4;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113083556_MovimientosStock') THEN
+
+    CREATE INDEX `IX_MovimientosStock_Fecha` ON `MovimientosStock` (`Fecha`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113083556_MovimientosStock') THEN
+
+    CREATE INDEX `IX_MovimientosStock_PedidoId` ON `MovimientosStock` (`PedidoId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113083556_MovimientosStock') THEN
+
+    CREATE INDEX `IX_MovimientosStock_ProductoId` ON `MovimientosStock` (`ProductoId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113083556_MovimientosStock') THEN
+
+    CREATE INDEX `IX_MovimientosStock_VendedorId` ON `MovimientosStock` (`VendedorId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113083556_MovimientosStock') THEN
+
+    INSERT INTO `MovimientosStock` (`Fecha`, `ProductoId`, `Tipo`, `Cantidad`, `StockAnterior`, `StockResultante`, `Observacion`) SELECT NOW(6), `Id`, 'Inicial', `Stock`, 0, `Stock`, 'Stock que había al empezar el historial' FROM `Productos` WHERE `Stock` <> 0;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113083556_MovimientosStock') THEN
+
+    INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+    VALUES ('20261113083556_MovimientosStock', '9.0.0');
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    ALTER TABLE `Productos` ADD `CantidadMayorista` int NULL;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    ALTER TABLE `Productos` ADD `Costo` decimal(65,30) NOT NULL DEFAULT 0.0;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    ALTER TABLE `Productos` ADD `PrecioMayorista` decimal(65,30) NULL;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    ALTER TABLE `Pedidos` ADD `FechaEntrega` datetime(6) NOT NULL DEFAULT '0001-01-01 00:00:00';
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    ALTER TABLE `MovimientosStock` ADD `CompraId` int NULL;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    ALTER TABLE `DetallesPedido` ADD `CostoUnitario` decimal(65,30) NOT NULL DEFAULT 0.0;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    ALTER TABLE `Clientes` ADD `ListaPrecios` varchar(20) CHARACTER SET utf8mb4 NOT NULL DEFAULT 'Minorista';
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE TABLE `CierresCaja` (
+        `Id` int NOT NULL AUTO_INCREMENT,
+        `Dia` datetime(6) NOT NULL,
+        `EfectivoInicial` decimal(65,30) NOT NULL,
+        `EfectivoContado` decimal(65,30) NULL,
+        `FechaCierre` datetime(6) NULL,
+        `Observacion` varchar(200) CHARACTER SET utf8mb4 NULL,
+        `VendedorId` int NULL,
+        CONSTRAINT `PK_CierresCaja` PRIMARY KEY (`Id`),
+        CONSTRAINT `FK_CierresCaja_Vendedores_VendedorId` FOREIGN KEY (`VendedorId`) REFERENCES `Vendedores` (`Id`) ON DELETE RESTRICT
+    ) CHARACTER SET=utf8mb4;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE TABLE `Gastos` (
+        `Id` int NOT NULL AUTO_INCREMENT,
+        `Fecha` datetime(6) NOT NULL,
+        `Categoria` varchar(60) CHARACTER SET utf8mb4 NOT NULL,
+        `Descripcion` varchar(200) CHARACTER SET utf8mb4 NULL,
+        `Importe` decimal(65,30) NOT NULL,
+        `MetodoPago` varchar(20) CHARACTER SET utf8mb4 NOT NULL,
+        `VendedorId` int NULL,
+        CONSTRAINT `PK_Gastos` PRIMARY KEY (`Id`),
+        CONSTRAINT `FK_Gastos_Vendedores_VendedorId` FOREIGN KEY (`VendedorId`) REFERENCES `Vendedores` (`Id`) ON DELETE RESTRICT
+    ) CHARACTER SET=utf8mb4;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE TABLE `Proveedores` (
+        `Id` int NOT NULL AUTO_INCREMENT,
+        `Nombre` varchar(100) CHARACTER SET utf8mb4 NOT NULL,
+        `Telefono` varchar(40) CHARACTER SET utf8mb4 NULL,
+        `Cuit` varchar(20) CHARACTER SET utf8mb4 NULL,
+        `Observaciones` varchar(300) CHARACTER SET utf8mb4 NULL,
+        `Activo` tinyint(1) NOT NULL,
+        CONSTRAINT `PK_Proveedores` PRIMARY KEY (`Id`)
+    ) CHARACTER SET=utf8mb4;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE TABLE `Compras` (
+        `Id` int NOT NULL AUTO_INCREMENT,
+        `Fecha` datetime(6) NOT NULL,
+        `ProveedorId` int NULL,
+        `Comprobante` varchar(50) CHARACTER SET utf8mb4 NULL,
+        `Total` decimal(65,30) NOT NULL,
+        `VendedorId` int NULL,
+        CONSTRAINT `PK_Compras` PRIMARY KEY (`Id`),
+        CONSTRAINT `FK_Compras_Proveedores_ProveedorId` FOREIGN KEY (`ProveedorId`) REFERENCES `Proveedores` (`Id`) ON DELETE RESTRICT,
+        CONSTRAINT `FK_Compras_Vendedores_VendedorId` FOREIGN KEY (`VendedorId`) REFERENCES `Vendedores` (`Id`) ON DELETE RESTRICT
+    ) CHARACTER SET=utf8mb4;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE TABLE `DetallesCompra` (
+        `Id` int NOT NULL AUTO_INCREMENT,
+        `CompraId` int NOT NULL,
+        `ProductoId` int NOT NULL,
+        `Cantidad` int NOT NULL,
+        `CostoUnitario` decimal(65,30) NOT NULL,
+        CONSTRAINT `PK_DetallesCompra` PRIMARY KEY (`Id`),
+        CONSTRAINT `FK_DetallesCompra_Compras_CompraId` FOREIGN KEY (`CompraId`) REFERENCES `Compras` (`Id`) ON DELETE CASCADE,
+        CONSTRAINT `FK_DetallesCompra_Productos_ProductoId` FOREIGN KEY (`ProductoId`) REFERENCES `Productos` (`Id`) ON DELETE RESTRICT
+    ) CHARACTER SET=utf8mb4;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE INDEX `IX_MovimientosStock_CompraId` ON `MovimientosStock` (`CompraId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE UNIQUE INDEX `IX_CierresCaja_Dia` ON `CierresCaja` (`Dia`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE INDEX `IX_CierresCaja_VendedorId` ON `CierresCaja` (`VendedorId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE INDEX `IX_Compras_Fecha` ON `Compras` (`Fecha`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE INDEX `IX_Compras_ProveedorId` ON `Compras` (`ProveedorId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE INDEX `IX_Compras_VendedorId` ON `Compras` (`VendedorId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE INDEX `IX_DetallesCompra_CompraId` ON `DetallesCompra` (`CompraId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE INDEX `IX_DetallesCompra_ProductoId` ON `DetallesCompra` (`ProductoId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE INDEX `IX_Gastos_Fecha` ON `Gastos` (`Fecha`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    CREATE INDEX `IX_Gastos_VendedorId` ON `Gastos` (`VendedorId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    ALTER TABLE `MovimientosStock` ADD CONSTRAINT `FK_MovimientosStock_Compras_CompraId` FOREIGN KEY (`CompraId`) REFERENCES `Compras` (`Id`) ON DELETE RESTRICT;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    UPDATE `Pedidos` SET `FechaEntrega` = DATE(`Fecha`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    UPDATE `Vendedores` SET `Rol` = 'Administrador';
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261113092031_ComprasPreciosCajaYEntregas') THEN
+
+    INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+    VALUES ('20261113092031_ComprasPreciosCajaYEntregas', '9.0.0');
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
 COMMIT;
 

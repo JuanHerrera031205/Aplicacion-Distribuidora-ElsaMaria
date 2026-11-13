@@ -6,6 +6,7 @@ using System.Windows;
 using Aplicacion_Distribuidora.Data;
 using Aplicacion_Distribuidora.Models;
 using Aplicacion_Distribuidora.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Aplicacion_Distribuidora.Views
 {
@@ -92,13 +93,10 @@ namespace Aplicacion_Distribuidora.Views
                 return;
             }
 
-            // Con la base desactualizada cada pantalla fallaría al abrirse: se avisa una sola vez y no se entra
-            if (cambiosPendientes.Count > 0)
+            // Con la base desactualizada cada pantalla fallaría al abrirse. Se ofrece actualizarla en el momento
+            // (antes se hace una copia de seguridad); si no se quiere, no se entra.
+            if (cambiosPendientes.Count > 0 && !await ActualizarBase(cambiosPendientes))
             {
-                TxtError.Text = "La base de datos no está actualizada para esta versión del programa " +
-                                $"(falta: {string.Join(", ", cambiosPendientes)}). Actualizala antes de usar el programa: " +
-                                "hacé una copia de seguridad y ejecutá Instalacion\\instalar-base.bat (ver Instalacion\\LEEME.md).";
-                TxtError.Visibility = Visibility.Visible;
                 RestaurarBoton();
                 return;
             }
@@ -109,6 +107,48 @@ namespace Aplicacion_Distribuidora.Views
             var bienvenida = new BienvenidaWindow(vendedor, () => new MainWindow(vendedor).Show());
             bienvenida.Show();
             this.Close();
+        }
+
+        // Pregunta si se actualiza la base y la actualiza. Devuelve true si quedó al día.
+        private async Task<bool> ActualizarBase(List<string> cambiosPendientes)
+        {
+            var respuesta = MessageBox.Show(
+                "Esta versión del programa necesita actualizar la base de datos " +
+                $"({string.Join(", ", cambiosPendientes)}).\n\n" +
+                "Antes de actualizar se hace una copia de seguridad, así no se pierde nada. Tarda unos segundos.\n\n" +
+                "¿Actualizar ahora?",
+                "Actualizar la base de datos", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
+            if (respuesta != MessageBoxResult.Yes)
+            {
+                TxtError.Text = "La base de datos no está actualizada para esta versión del programa. " +
+                                "Para entrar hay que actualizarla.";
+                TxtError.Visibility = Visibility.Visible;
+                return false;
+            }
+
+            BtnIngresar.Content = "Actualizando...";
+            try
+            {
+                string copia = await Task.Run(() =>
+                {
+                    string ruta = ServicioCopias.Crear(null, "-antes-de-actualizar");
+                    using var db = new AppDbContext();
+                    db.Database.Migrate();
+                    return ruta;
+                });
+                MessageBox.Show($"Base de datos actualizada.\n\nCopia de los datos de antes:\n{copia}",
+                    "Actualizar la base de datos", MessageBoxButton.OK, MessageBoxImage.Information);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Errores.Registrar(ex, "Error al actualizar la base de datos");
+                TxtError.Text = "No se pudo actualizar la base de datos: " + (Errores.Causa(ex) ?? ex.GetBaseException().Message) +
+                                " Los datos de antes están en la última copia de \"Copias de seguridad\". " +
+                                "También se puede actualizar con Instalacion\\instalar-base.bat.";
+                TxtError.Visibility = Visibility.Visible;
+                return false;
+            }
         }
 
         private void RestaurarBoton()

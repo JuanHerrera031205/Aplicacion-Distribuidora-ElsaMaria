@@ -7,7 +7,11 @@ namespace Aplicacion_Distribuidora.Models
     public class Pedido
     {
         public int Id { get; set; }
+        // Cuándo se registró
         public DateTime Fecha { get; set; }
+
+        // Día en que se tiene que entregar (o en que lo retira el cliente). Solo la fecha.
+        public DateTime FechaEntrega { get; set; }
         public string FormaDePago { get; set; }
         public string TipoEntrega { get; set; }
         public string Estado { get; set; }

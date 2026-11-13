@@ -21,6 +21,10 @@ namespace Aplicacion_Distribuidora.Services
             "EnPreparacion" => "En preparación",
             "EnDistribucion" => "En distribución",
             "Envio" => "Envío",
+            // Tipos de movimiento de stock
+            "Inicial" => "Stock inicial",
+            "ModificacionPedido" => "Modificación de pedido",
+            "Cancelacion" => "Cancelación de pedido",
             _ => valor
         };
 

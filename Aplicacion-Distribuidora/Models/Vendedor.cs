@@ -4,7 +4,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Aplicacion_Distribuidora.Models
 {
-    // Roles posibles de una cuenta, tal como se guardan en la base
+    // Roles de una cuenta, tal como se guardan en la base. El negocio es familiar: todas las cuentas son
+    // administradoras y ven todo el programa (el rol "Vendedor" ya no se usa; queda por las bases viejas).
     public static class Roles
     {
         public const string Administrador = "Administrador";
@@ -27,12 +28,6 @@ namespace Aplicacion_Distribuidora.Models
 
         [NotMapped]
         public string NombreCompleto => $"{Nombre} {Apellido}";
-
-        // La sección Administración (Reportes y Usuarios) se muestra solo al administrador. Se permite de forma
-        // explícita (no "todos menos el vendedor"): un rol desconocido o mal escrito no la ve.
-        [NotMapped]
-        public bool EsAdministrador =>
-            string.Equals(Rol?.Trim(), Roles.Administrador, StringComparison.OrdinalIgnoreCase);
 
         public ICollection<Pedido> Pedidos { get; set; }
     }

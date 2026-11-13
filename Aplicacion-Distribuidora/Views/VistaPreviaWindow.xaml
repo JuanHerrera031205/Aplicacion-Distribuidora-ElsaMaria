@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterOwner"
         Background="#25282C">
 
-    <!-- Vista previa de un documento antes de imprimirlo (comprobante, hoja de reparto, caja) -->
+    <!-- Vista previa de un documento antes de descargarlo como PDF (comprobante, hoja de reparto, caja) -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -16,18 +16,57 @@
         <Border Grid.Row="0" Background="#30343A" Padding="16,10">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button x:Name="BtnImprimir" Content="🖨 Imprimir…" Style="{StaticResource BotonPrincipal}"
-                            Margin="0,0,10,0" Click="BtnImprimir_Click"/>
+                    <Button x:Name="BtnDescargar" Content="⬇ Descargar" Style="{StaticResource BotonPrincipal}"
+                            Margin="0,0,10,0" Click="BtnDescargar_Click"/>
                     <Button Content="Cerrar" Style="{StaticResource BotonPeligro}" Click="BtnCerrar_Click"/>
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="TxtTitulo" Foreground="#8FB3A6" FontSize="16" FontWeight="Bold"/>
-                    <TextBlock Foreground="#7A766F" FontSize="12"
-                               Text="Para guardarlo como PDF, elegí la impresora &quot;Microsoft Print to PDF&quot;."/>
+                    <TextBlock Foreground="#7A766F" FontSize="12" Text="Se descarga como PDF, en hoja A4."/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <FlowDocumentPageViewer Grid.Row="1" x:Name="Visor" Background="#3B4047" Zoom="90"/>
+        <!-- Plantilla propia: la hoja ajustada a la ventana y, si hay más de una página, flechas para pasar de página.
+             (La de Windows trae además una barra de zoom abajo a la derecha, que no se usa.) -->
+        <FlowDocumentPageViewer Grid.Row="1" x:Name="Visor" Background="#3B4047">
+            <FlowDocumentPageViewer.Template>
+                <ControlTemplate TargetType="FlowDocumentPageViewer">
+                    <Grid Background="{TemplateBinding Background}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <AdornerDecorator Grid.Row="0" ClipToBounds="True" Margin="16">
+                            <DocumentPageView DocumentViewerBase.IsMasterPage="True" Stretch="Uniform"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </AdornerDecorator>
+                        <StackPanel x:Name="PanelPaginas" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center"
+                                    Margin="0,0,0,10">
+                            <Button Content="◀" Width="36" Style="{StaticResource BotonFila}" Height="28"
+                                    Foreground="#8FB3A6" BorderBrush="#8FB3A6" ToolTip="Página anterior"
+                                    Command="NavigationCommands.PreviousPage"
+                                    CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"/>
+                            <TextBlock Foreground="#CFCAC1" FontSize="13" VerticalAlignment="Center" Margin="12,0">
+                                <Run Text="Página"/>
+                                <Run Text="{Binding MasterPageNumber, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                <Run Text="de"/>
+                                <Run Text="{Binding PageCount, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            </TextBlock>
+                            <Button Content="▶" Width="36" Style="{StaticResource BotonFila}" Height="28"
+                                    Foreground="#8FB3A6" BorderBrush="#8FB3A6" ToolTip="Página siguiente"
+                                    Command="NavigationCommands.NextPage"
+                                    CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"/>
+                        </StackPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <!-- Con una sola página no hace falta la navegación -->
+                        <Trigger Property="PageCount" Value="1">
+                            <Setter TargetName="PanelPaginas" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </FlowDocumentPageViewer.Template>
+        </FlowDocumentPageViewer>
     </Grid>
 </Window>

@@ -136,6 +136,44 @@ namespace Aplicacion_Distribuidora.Services
             Pedido = pedido
         };
 
+        // Al modificar un pedido que ya se había pagado: si con el total nuevo el cliente pagó de más,
+        // se le devuelve la diferencia. Los pagos no se tocan ni se borran (la caja de los días anteriores
+        // no cambia): se anulan los más recientes hasta cubrir lo que sobra y, si se anuló de más, se vuelve
+        // a registrar hoy lo que sí corresponde, con el mismo método. Así la caja de hoy muestra la devolución.
+        // Devuelve el importe a reintegrarle al cliente (0 si no pagó de más). No guarda: lo hace quien llama.
+        public static decimal AjustarAlTotal(AppDbContext db, Pedido pedido)
+        {
+            var pagos = db.Pagos
+                .Where(pg => pg.PedidoId == pedido.Id && !pg.Anulado)
+                .OrderByDescending(pg => pg.Fecha).ThenByDescending(pg => pg.Id)
+                .ToList();
+
+            decimal sobra = pagos.Sum(pg => pg.Importe) - pedido.Total;
+            if (sobra <= 0)
+                return 0;
+
+            decimal aDevolver = sobra;
+            var ahora = DateTime.Now;
+            foreach (var pago in pagos)
+            {
+                pago.Anulado = true;
+                pago.FechaAnulacion = ahora;
+                sobra -= pago.Importe;
+
+                if (sobra <= 0)
+                {
+                    // Se anuló más de lo que sobraba: lo que sí pagó de este pago se registra de nuevo
+                    if (sobra < 0)
+                        db.Pagos.Add(new Pago
+                        {
+                            Importe = -sobra, Fecha = ahora, MetodoPago = pago.MetodoPago, PedidoId = pedido.Id
+                        });
+                    break;
+                }
+            }
+            return aDevolver;
+        }
+
         // Al cancelar un pedido: los pagos no se borran, se marcan anulados (el dinero se devuelve).
         // Devuelve el importe que hay que reintegrarle al cliente. No guarda: lo hace quien cancela.
         public static decimal Anular(AppDbContext db, int pedidoId)

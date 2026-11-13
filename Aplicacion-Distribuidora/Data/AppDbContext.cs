@@ -11,6 +11,12 @@ namespace Aplicacion_Distribuidora.Data
         public DbSet<DetallePedido> DetallesPedido { get; set; }
         public DbSet<Vendedor> Vendedores { get; set; }
         public DbSet<Pago> Pagos { get; set; }
+        public DbSet<MovimientoStock> MovimientosStock { get; set; }
+        public DbSet<Proveedor> Proveedores { get; set; }
+        public DbSet<Compra> Compras { get; set; }
+        public DbSet<DetalleCompra> DetallesCompra { get; set; }
+        public DbSet<Gasto> Gastos { get; set; }
+        public DbSet<CierreCaja> CierresCaja { get; set; }
 
         public AppDbContext()
         {
@@ -75,6 +81,44 @@ namespace Aplicacion_Distribuidora.Data
 
             modelBuilder.Entity<Vendedor>().Property(v => v.Usuario).HasMaxLength(50);
             modelBuilder.Entity<Vendedor>().HasIndex(v => v.Usuario).IsUnique();
+
+            // Historial de stock. Se borra solo junto con su producto (que se elimina únicamente si nunca se
+            // vendió, o sea, si se registró por error). Pedidos y cuentas no se borran: la base lo impide.
+            var movimiento = modelBuilder.Entity<MovimientoStock>();
+            movimiento.HasOne(m => m.Producto).WithMany().HasForeignKey(m => m.ProductoId).OnDelete(DeleteBehavior.Cascade);
+            movimiento.HasOne(m => m.Pedido).WithMany().HasForeignKey(m => m.PedidoId).OnDelete(DeleteBehavior.Restrict);
+            movimiento.HasOne(m => m.Vendedor).WithMany().HasForeignKey(m => m.VendedorId).OnDelete(DeleteBehavior.Restrict);
+            movimiento.Property(m => m.Tipo).HasMaxLength(30);
+            movimiento.Property(m => m.Motivo).HasMaxLength(60);
+            movimiento.Property(m => m.Observacion).HasMaxLength(200);
+            movimiento.HasIndex(m => m.Fecha);
+            movimiento.HasOne(m => m.Compra).WithMany().HasForeignKey(m => m.CompraId).OnDelete(DeleteBehavior.Restrict);
+
+            // Listas de precios y fecha de entrega
+            modelBuilder.Entity<Cliente>().Property(c => c.ListaPrecios).HasMaxLength(20).HasDefaultValue(ListasPrecios.Minorista);
+
+            // Proveedores y compras. Un proveedor o un producto con compras no se borra (se da de baja);
+            // las líneas de una compra sí se borran con la compra.
+            modelBuilder.Entity<Proveedor>().Property(p => p.Nombre).HasMaxLength(100);
+            modelBuilder.Entity<Proveedor>().Property(p => p.Telefono).HasMaxLength(40);
+            modelBuilder.Entity<Proveedor>().Property(p => p.Cuit).HasMaxLength(20);
+            modelBuilder.Entity<Proveedor>().Property(p => p.Observaciones).HasMaxLength(300);
+            modelBuilder.Entity<Compra>().HasOne(c => c.Proveedor).WithMany(p => p.Compras).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Compra>().HasOne(c => c.Vendedor).WithMany().OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Compra>().Property(c => c.Comprobante).HasMaxLength(50);
+            modelBuilder.Entity<Compra>().HasIndex(c => c.Fecha);
+            modelBuilder.Entity<DetalleCompra>().HasOne(d => d.Compra).WithMany(c => c.Detalles).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<DetalleCompra>().HasOne(d => d.Producto).WithMany().OnDelete(DeleteBehavior.Restrict);
+
+            // Caja: gastos y apertura / cierre (uno por día)
+            modelBuilder.Entity<Gasto>().Property(g => g.Categoria).HasMaxLength(60);
+            modelBuilder.Entity<Gasto>().Property(g => g.Descripcion).HasMaxLength(200);
+            modelBuilder.Entity<Gasto>().Property(g => g.MetodoPago).HasMaxLength(20);
+            modelBuilder.Entity<Gasto>().HasOne(g => g.Vendedor).WithMany().OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Gasto>().HasIndex(g => g.Fecha);
+            modelBuilder.Entity<CierreCaja>().HasIndex(c => c.Dia).IsUnique();
+            modelBuilder.Entity<CierreCaja>().Property(c => c.Observacion).HasMaxLength(200);
+            modelBuilder.Entity<CierreCaja>().HasOne(c => c.Vendedor).WithMany().OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

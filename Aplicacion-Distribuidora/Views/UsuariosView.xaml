@@ -1,13 +1,43 @@
-<UserControl x:Class="Aplicacion_Distribuidora.Views.UsuariosView"
+﻿<UserControl x:Class="Aplicacion_Distribuidora.Views.UsuariosView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vistas="clr-namespace:Aplicacion_Distribuidora.Views">
 
-    <!-- Cuentas del programa (solo para administradores): alta, modificación, rol, bajas -->
+    <!-- Cuentas del programa: cambiar la contraseña propia, alta, modificación y bajas -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Background="#25282C" Margin="20" MaxWidth="1000">
 
         <TextBlock Text="Usuarios" Style="{StaticResource TituloPantalla}"/>
+
+        <!-- Cambiar la contraseña de la cuenta con la que se inició sesión (hace falta saber la actual) -->
+        <Border Style="{StaticResource Tarjeta}" Margin="0,0,0,15">
+            <StackPanel>
+                <TextBlock x:Name="TxtTituloContrasena" Text="🔑 Cambiar mi contraseña" Style="{StaticResource TituloSeccion}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="220"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Contraseña actual" Style="{StaticResource EtiquetaCampo}"/>
+                        <PasswordBox x:Name="TxtActual" Style="{StaticResource CampoContrasena}" MaxLength="100"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Contraseña nueva (mínimo 6)" Style="{StaticResource EtiquetaCampo}"/>
+                        <PasswordBox x:Name="TxtNueva" Style="{StaticResource CampoContrasena}" MaxLength="100"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="Repetir la nueva" Style="{StaticResource EtiquetaCampo}"/>
+                        <PasswordBox x:Name="TxtRepetida" Style="{StaticResource CampoContrasena}" MaxLength="100"/>
+                    </StackPanel>
+                    <Button x:Name="BtnCambiarContrasena" Grid.Column="3" Content="✔ Cambiar contraseña"
+                            Style="{StaticResource BotonPrincipal}" VerticalAlignment="Bottom" Click="BtnCambiarContrasena_Click"/>
+                </Grid>
+                <TextBlock x:Name="TxtMensajeContrasena" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+            </StackPanel>
+        </Border>
 
         <!-- Formulario -->
         <Border Style="{StaticResource Tarjeta}">
@@ -53,15 +83,10 @@
                         <TextBox x:Name="TxtUsuario" Style="{StaticResource CampoTexto}" MaxLength="50"/>
                         <TextBlock x:Name="ErrUsuario" Style="{StaticResource ErrorCampo}"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="Rol" Style="{StaticResource EtiquetaCampo}"/>
-                        <!-- Tag: el valor guardado en la base -->
-                        <ComboBox x:Name="CmbRol" Height="40" FontSize="14">
-                            <ComboBoxItem Content="Vendedor (sin Administración)" Tag="Vendedor"/>
-                            <ComboBoxItem Content="Administrador (ve Reportes y Usuarios)" Tag="Administrador"/>
-                        </ComboBox>
-                        <TextBlock x:Name="ErrRol" Style="{StaticResource ErrorCampo}"/>
-                    </StackPanel>
+                    <!-- Sin roles: todas las cuentas ven todo el programa -->
+                    <Expander Style="{StaticResource Ayuda}" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Margin="0,18,0,0">
+                        <TextBlock TextWrapping="Wrap" Text="Todas las cuentas pueden usar todo el programa. Cada uno usa la suya, así queda registrado quién hizo cada cosa."/>
+                    </Expander>
                 </Grid>
 
                 <Grid Margin="0,12,0,0">
@@ -105,8 +130,9 @@
         <Border Style="{StaticResource Tarjeta}" Margin="0,15,0,0">
             <StackPanel>
                 <TextBlock Text="Cuentas" Style="{StaticResource TituloSeccion}"/>
-                <TextBlock Text="Las cuentas no se borran (sus pedidos las necesitan): se dan de baja y dejan de poder iniciar sesión."
-                           Foreground="#A9A59D" FontSize="13" Margin="0,-6,0,10" TextWrapping="Wrap"/>
+                <Expander Style="{StaticResource Ayuda}" Margin="0,-6,0,10">
+                    <TextBlock TextWrapping="Wrap" Text="Las cuentas no se borran (sus pedidos las necesitan): se dan de baja y dejan de poder iniciar sesión."/>
+                </Expander>
 
                 <DataGrid x:Name="DgUsuarios"
                           RowStyle="{StaticResource FilaConBajas}"
@@ -123,7 +149,6 @@
                         <DataGridTextColumn Header="Usuario" Binding="{Binding Usuario}" Width="130"/>
                         <DataGridTextColumn Header="Nombre" Binding="{Binding NombreCompleto}" Width="*" MinWidth="160"/>
                         <DataGridTextColumn Header="DNI" Binding="{Binding DNI}" Width="90"/>
-                        <DataGridTextColumn Header="Rol" Binding="{Binding Rol}" Width="120"/>
                         <DataGridTemplateColumn Width="Auto">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

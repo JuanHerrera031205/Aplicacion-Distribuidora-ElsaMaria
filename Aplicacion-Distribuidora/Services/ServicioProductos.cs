@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Aplicacion_Distribuidora.Data;
 using Aplicacion_Distribuidora.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Aplicacion_Distribuidora.Services
 {
@@ -53,6 +54,8 @@ namespace Aplicacion_Distribuidora.Services
                 throw new InvalidOperationException("El precio ingresado no es válido.");
             if (ingreso.Cantidad <= 0)
                 throw new InvalidOperationException("La cantidad ingresada no es válida.");
+            if (ingreso.Costo < 0)
+                throw new InvalidOperationException("El costo ingresado no es válido.");
 
             var igual = lista.FirstOrDefault(i => MismoProducto(i.Nombre, i.Marca, ingreso.Nombre, ingreso.Marca));
 
@@ -63,6 +66,7 @@ namespace Aplicacion_Distribuidora.Services
             {
                 igual.Cantidad += ingreso.Cantidad;
                 igual.Precio = ingreso.Precio;
+                igual.Costo = ingreso.Costo;
                 igual.Categoria = ingreso.Categoria;
                 igual.StockMinimo = ingreso.StockMinimo ?? igual.StockMinimo;
                 return;
@@ -71,14 +75,40 @@ namespace Aplicacion_Distribuidora.Services
             lista.Add(ingreso);
         }
 
-        // Guarda todo el ingreso: los productos que ya existen suman stock (y actualizan precio y categoría),
-        // los nuevos se crean con un código automático. Si algo falla no se guarda nada.
-        public static List<Producto> RegistrarIngreso(AppDbContext db, List<IngresoProductoTemp> lista)
+        // Guarda la compra: los productos que ya existen suman stock (y actualizan precio, costo y categoría),
+        // los nuevos se crean con un código automático. Queda registrada la compra (proveedor, comprobante,
+        // costo de cada línea) y cada línea en el historial de stock. Si algo falla no se guarda nada.
+        // vendedorId: cuenta que la registra. proveedorId: null = sin proveedor. comprobante: N° de factura o remito.
+        // Un costo en 0 significa "no se cargó": no cambia el costo que tenía el producto.
+        public static List<Producto> RegistrarIngreso(AppDbContext db, List<IngresoProductoTemp> lista, int? vendedorId = null,
+            int? proveedorId = null, string comprobante = null)
         {
             if (lista == null || lista.Count == 0)
                 throw new InvalidOperationException("Agregá al menos un producto a la lista.");
 
+            if (proveedorId.HasValue)
+            {
+                var proveedor = db.Proveedores.Find(proveedorId.Value);
+                if (proveedor == null || !proveedor.Activo)
+                    throw new InvalidOperationException("El proveedor elegido ya no existe o fue dado de baja.");
+            }
+
+            comprobante = TextoPantalla.Normalizar(comprobante);
+            if (comprobante.Length > 50)
+                throw new InvalidOperationException("El N° de comprobante puede tener hasta 50 caracteres.");
+
             using var transaccion = db.Database.BeginTransaction();
+
+            var compra = new Compra
+            {
+                Fecha = DateTime.Now,
+                ProveedorId = proveedorId,
+                Comprobante = comprobante == "" ? null : comprobante,
+                VendedorId = vendedorId,
+                Total = lista.Sum(i => i.Cantidad * i.Costo),
+                Detalles = new List<DetalleCompra>()
+            };
+            db.Compras.Add(compra);
 
             var guardados = new List<Producto>();
             var nuevos = new List<Producto>();
@@ -91,8 +121,10 @@ namespace Aplicacion_Distribuidora.Services
                                ?? BuscarExistente(db, ingreso.Nombre, ingreso.Marca);
                 if (producto != null)
                 {
-                    producto.Stock += ingreso.Cantidad;
+                    ServicioStock.Mover(db, producto, ingreso.Cantidad, TiposMovimiento.Ingreso, vendedorId).Compra = compra;
                     producto.Precio = ingreso.Precio;
+                    if (ingreso.Costo > 0)
+                        producto.Costo = ingreso.Costo;
                     producto.Categoria = ingreso.Categoria;
                     producto.Activo = true;
                     if (ingreso.StockMinimo.HasValue)
@@ -108,13 +140,22 @@ namespace Aplicacion_Distribuidora.Services
                         Marca = ingreso.Marca,
                         Categoria = ingreso.Categoria,
                         Precio = ingreso.Precio,
-                        Stock = ingreso.Cantidad,
+                        Costo = ingreso.Costo,
+                        Stock = 0,      // lo suma el movimiento de ingreso, así queda en el historial
                         StockMinimo = ingreso.StockMinimo ?? Producto.StockMinimoPorDefecto,
                         Activo = true
                     };
                     db.Productos.Add(producto);
                     nuevos.Add(producto);
+                    ServicioStock.Mover(db, producto, ingreso.Cantidad, TiposMovimiento.Ingreso, vendedorId).Compra = compra;
                 }
+
+                compra.Detalles.Add(new DetalleCompra
+                {
+                    Producto = producto,
+                    Cantidad = ingreso.Cantidad,
+                    CostoUnitario = ingreso.Costo
+                });
                 if (!guardados.Contains(producto))
                     guardados.Add(producto);
             }
@@ -145,8 +186,24 @@ namespace Aplicacion_Distribuidora.Services
                 throw new InvalidOperationException(
                     "El producto figura en pedidos registrados y no se puede eliminar. Podés darlo de baja.");
 
+            using var transaccion = db.Database.BeginTransaction();
+
+            // Se quita de las compras en que entró (y la compra baja su total); una compra que se queda
+            // sin productos se borra. Su historial de stock se borra con el producto.
+            var lineas = db.DetallesCompra.Include(d => d.Compra).Where(d => d.ProductoId == productoId).ToList();
+            foreach (var linea in lineas)
+            {
+                linea.Compra.Total -= linea.Subtotal;
+                db.DetallesCompra.Remove(linea);
+            }
             db.Productos.Remove(producto);
             db.SaveChanges();
+
+            var compras = lineas.Select(l => l.CompraId).Distinct().ToList();
+            var vacias = db.Compras.Where(c => compras.Contains(c.Id) && !c.Detalles.Any()).ToList();
+            db.Compras.RemoveRange(vacias);
+            db.SaveChanges();
+            transaccion.Commit();
         }
 
         // Oculta el producto de las listas (stock, pedidos) sin borrarlo, para no perder el historial
@@ -182,6 +239,109 @@ namespace Aplicacion_Distribuidora.Services
             db.SaveChanges();
         }
 
+        // Corrige los datos del producto (desde Stock → "Editar"). El código no cambia nunca, y el stock
+        // tampoco se toca acá: se cambia con un ajuste, para que quede en el historial.
+        // El precio nuevo vale para los pedidos que se registren desde ahora: los ya registrados conservan el suyo.
+        public static Producto Editar(AppDbContext db, int productoId, DatosProducto datos)
+        {
+            var producto = db.Productos.Find(productoId)
+                ?? throw new InvalidOperationException("El producto ya no existe.");
+
+            string nombre = TextoPantalla.Normalizar(datos.Nombre);
+            string marca = TextoPantalla.Normalizar(datos.Marca);
+            string categoria = TextoPantalla.Normalizar(datos.Categoria);
+
+            if (nombre == "" || marca == "" || categoria == "")
+                throw new InvalidOperationException("Completá nombre, marca y categoría.");
+            if (datos.Precio <= 0)
+                throw new InvalidOperationException("El precio tiene que ser mayor a cero.");
+            if (datos.StockMinimo < 0)
+                throw new InvalidOperationException("El stock mínimo no puede ser negativo.");
+            if (datos.Costo < 0)
+                throw new InvalidOperationException("El costo no puede ser negativo.");
+            if (datos.PrecioMayorista.HasValue && datos.PrecioMayorista <= 0)
+                throw new InvalidOperationException("El precio mayorista tiene que ser mayor a cero (o dejalo vacío).");
+            if (datos.PrecioMayorista > datos.Precio)
+                throw new InvalidOperationException("El precio mayorista no puede ser mayor que el precio de lista.");
+            if (datos.CantidadMayorista.HasValue && datos.CantidadMayorista < 2)
+                throw new InvalidOperationException("La cantidad para precio mayorista tiene que ser 2 o más (o dejala vacía).");
+            if (datos.CantidadMayorista.HasValue && !datos.PrecioMayorista.HasValue)
+                throw new InvalidOperationException("Para cobrar precio mayorista por cantidad, cargá el precio mayorista.");
+
+            // Nombre + marca identifican al producto: no puede quedar igual a otro (aunque esté dado de baja)
+            var otro = BuscarExistente(db, nombre, marca);
+            if (otro != null && otro.Id != productoId)
+                throw new InvalidOperationException(
+                    $"Ya existe otro producto \"{otro.NombreCompleto}\" (código {otro.Codigo})" +
+                    (otro.Activo ? "." : ", dado de baja. Podés reactivarlo desde Stock con \"Mostrar dados de baja\"."));
+
+            producto.Nombre = nombre;
+            producto.Marca = marca;
+            producto.Categoria = categoria;
+            producto.Precio = datos.Precio;
+            producto.StockMinimo = datos.StockMinimo;
+            producto.Costo = datos.Costo;
+            producto.PrecioMayorista = datos.PrecioMayorista;
+            producto.CantidadMayorista = datos.PrecioMayorista.HasValue ? datos.CantidadMayorista : null;
+            db.SaveChanges();
+            return producto;
+        }
+
+        // Precio con el aumento (o la rebaja, si el porcentaje es negativo) aplicado.
+        // redondeo: múltiplo al que se redondea (10, 50, 100...); 0 = a centavos.
+        public static decimal PrecioActualizado(decimal precio, decimal porcentaje, decimal redondeo)
+        {
+            decimal nuevo = precio * (1 + porcentaje / 100m);
+            return redondeo > 0
+                ? Math.Round(nuevo / redondeo, MidpointRounding.AwayFromZero) * redondeo
+                : Math.Round(nuevo, 2, MidpointRounding.AwayFromZero);
+        }
+
+        // Aumento (o rebaja) de precios de varios productos a la vez, en porcentaje: lo más común cuando
+        // llega una lista de precios nueva del proveedor. El precio mayorista (si tiene) cambia en el mismo
+        // porcentaje. Todo se guarda junto. Devuelve cuántos cambiaron.
+        public static int ActualizarPrecios(AppDbContext db, IEnumerable<int> productoIds, decimal porcentaje, decimal redondeo)
+        {
+            var ids = productoIds.Distinct().ToList();
+            if (ids.Count == 0)
+                throw new InvalidOperationException("No hay productos para actualizar.");
+            if (porcentaje == 0)
+                throw new InvalidOperationException("Ingresá el porcentaje de aumento (o negativo para bajar los precios).");
+            if (porcentaje <= -100)
+                throw new InvalidOperationException("El porcentaje tiene que ser mayor a -100 %.");
+            if (redondeo < 0)
+                throw new InvalidOperationException("El redondeo no es válido.");
+
+            var productos = db.Productos.Where(p => ids.Contains(p.Id)).ToList();
+
+            var sinPrecio = productos
+                .Where(p => PrecioActualizado(p.Precio, porcentaje, redondeo) <= 0
+                         || (p.PrecioMayorista.HasValue && PrecioActualizado(p.PrecioMayorista.Value, porcentaje, redondeo) <= 0))
+                .Select(p => p.NombreCompleto)
+                .ToList();
+            if (sinPrecio.Count > 0)
+                throw new InvalidOperationException(
+                    "Con ese porcentaje y redondeo, estos productos quedarían sin precio:\n\n" + string.Join("\n", sinPrecio) +
+                    "\n\nElegí un redondeo más chico.");
+
+            int cambiados = 0;
+            foreach (var producto in productos)
+            {
+                decimal nuevo = PrecioActualizado(producto.Precio, porcentaje, redondeo);
+                decimal? mayorista = producto.PrecioMayorista.HasValue
+                    ? Math.Min(PrecioActualizado(producto.PrecioMayorista.Value, porcentaje, redondeo), nuevo)
+                    : null;
+                if (nuevo == producto.Precio && mayorista == producto.PrecioMayorista)
+                    continue;
+                producto.Precio = nuevo;
+                producto.PrecioMayorista = mayorista;
+                cambiados++;
+            }
+
+            db.SaveChanges();
+            return cambiados;
+        }
+
         // Opciones para los ComboBox de la pantalla, a partir de lo ya registrado.
         // Solo se sugieren productos activos: los dados de baja no aparecen
         // (si igual se escribe uno, se detecta y se reactiva en lugar de duplicarlo).
@@ -200,6 +360,19 @@ namespace Aplicacion_Distribuidora.Services
                 .ToList();
     }
 
+    // Datos que se pueden corregir de un producto (ventana Editar producto)
+    public class DatosProducto
+    {
+        public string Nombre { get; set; } = "";
+        public string Marca { get; set; } = "";
+        public string Categoria { get; set; } = "";
+        public decimal Precio { get; set; }
+        public int StockMinimo { get; set; }
+        public decimal Costo { get; set; }
+        public decimal? PrecioMayorista { get; set; }
+        public int? CantidadMayorista { get; set; }
+    }
+
     // Línea del ingreso mientras se está armando (todavía no guardada en la base)
     public class IngresoProductoTemp
     {
@@ -208,6 +381,10 @@ namespace Aplicacion_Distribuidora.Services
         public string Categoria { get; set; }
         public decimal Precio { get; set; }
         public int Cantidad { get; set; }
+
+        // Lo que costó cada unidad en esta compra (0 = no se cargó)
+        public decimal Costo { get; set; }
+        public decimal Subtotal => Cantidad * Costo;
 
         // null = no se cambia (o el valor por defecto si el producto es nuevo)
         public int? StockMinimo { get; set; }

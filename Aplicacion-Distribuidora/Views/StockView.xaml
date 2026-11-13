@@ -13,8 +13,9 @@
         </Style>
     </UserControl.Resources>
 
-    <!-- Lista de productos con su stock. Desde acá se eliminan (o dan de baja) y se reactivan.
-         Para que entre mercadería o cambie un precio se usa Registrar productos. -->
+    <!-- Lista de productos con su stock. Desde acá se editan, se ajusta el stock (rotura, vencimiento, conteo...),
+         se ve el historial de cada uno, se actualizan precios en bloque, y se eliminan (o dan de baja) y reactivan.
+         Para que entre mercadería se usa Registrar productos. -->
     <Grid Background="#25282C" Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -34,6 +35,9 @@
 
                 <DockPanel Grid.Row="0">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button x:Name="BtnActualizarPrecios" Content="💲 Actualizar precios" Style="{StaticResource BotonFila}"
+                                Height="30" FontSize="13" Foreground="#8FB3A6" BorderBrush="#8FB3A6" Margin="0,0,18,0"
+                                VerticalAlignment="Center" Click="BtnActualizarPrecios_Click"/>
                         <CheckBox x:Name="ChkSoloBajos" Content="Solo stock bajo" Margin="0,0,18,0"
                                   Style="{StaticResource Casilla}" FontSize="13"
                                   Checked="Filtro_Cambio" Unchecked="Filtro_Cambio"/>
@@ -47,8 +51,9 @@
                     <!-- Cuántos productos se están por acabar (se muestra solo si hay alguno) -->
                     <TextBlock x:Name="TxtAvisoStock" Foreground="#D9C27E" FontSize="14" FontWeight="Bold"
                                TextWrapping="Wrap" Margin="0,0,0,4" Visibility="Collapsed"/>
-                    <TextBlock Text="Para cambiar a partir de cuántas unidades se avisa, hacé doble clic en la columna Mínimo. Si un producto se registró por error, podés eliminarlo junto con su código."
-                               Foreground="#A9A59D" FontSize="13" TextWrapping="Wrap"/>
+                    <Expander Style="{StaticResource Ayuda}">
+                        <TextBlock TextWrapping="Wrap" Text="Editar: corregir nombre, marca, categoría, precio o mínimo. Ajustar: descontar o sumar stock (rotura, vencimiento, devolución) o corregirlo después de contar el depósito. Historial: todos los movimientos del producto. El mínimo también se cambia con doble clic en su columna."/>
+                    </Expander>
                 </StackPanel>
 
                 <!-- La lista se filtra mientras se escribe -->
@@ -90,22 +95,32 @@
                               CanUserDeleteRows="False">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="80" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="150" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Marca" Binding="{Binding Marca}" Width="*" MinWidth="120" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria}" Width="110" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Precio de venta" Binding="{Binding Precio, StringFormat=\{0:C\}}" Width="120" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="70" IsReadOnly="True"/>
-                            <DataGridTextColumn x:Name="ColumnaMinimo" Header="Mínimo ✎" Binding="{Binding StockMinimo, Mode=OneWay}" Width="85"/>
-                            <DataGridTextColumn Header="Estado" Binding="{Binding EstadoStock}" Width="100" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="120" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Marca" Binding="{Binding Marca}" Width="*" MinWidth="90" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria}" Width="95" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Precio" Binding="{Binding Precio, StringFormat=\{0:C\}}" Width="90" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Mayorista" Binding="{Binding PrecioMayorista, StringFormat=\{0:C\}, TargetNullValue=-}" Width="90" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Costo" Binding="{Binding Costo, StringFormat=\{0:C\}}" Width="85" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="60" IsReadOnly="True"/>
+                            <DataGridTextColumn x:Name="ColumnaMinimo" Header="Mínimo ✎" Binding="{Binding StockMinimo, Mode=OneWay}" Width="75"/>
+                            <DataGridTextColumn Header="Estado" Binding="{Binding EstadoStock}" Width="85" IsReadOnly="True"/>
                             <DataGridTemplateColumn Width="Auto">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid>
-                                            <StackPanel Style="{StaticResource SoloSiActivo}">
+                                            <StackPanel Orientation="Horizontal" Style="{StaticResource SoloSiActivo}">
+                                                <Button Content="Editar" Style="{StaticResource BotonFila}" Margin="0,0,6,0"
+                                                        Foreground="#8FB3A6" BorderBrush="#8FB3A6" Click="BtnEditar_Click"/>
+                                                <Button Content="Ajustar" Style="{StaticResource BotonFila}" Margin="0,0,6,0"
+                                                        Foreground="#D9C27E" BorderBrush="#D9C27E" Click="BtnAjustar_Click"/>
+                                                <Button Content="Historial" Style="{StaticResource BotonFila}" Margin="0,0,6,0"
+                                                        Foreground="#CFCAC1" BorderBrush="#7A766F" Click="BtnHistorial_Click"/>
                                                 <Button Content="Eliminar" Style="{StaticResource BotonFila}" Click="BtnEliminar_Click"/>
                                             </StackPanel>
-                                            <!-- Dado de baja: solo se puede volver a activar -->
-                                            <StackPanel Style="{StaticResource SoloSiDadoDeBaja}">
+                                            <!-- Dado de baja: se puede ver su historial o volver a activarlo -->
+                                            <StackPanel Orientation="Horizontal" Style="{StaticResource SoloSiDadoDeBaja}">
+                                                <Button Content="Historial" Style="{StaticResource BotonFila}" Margin="0,0,6,0"
+                                                        Foreground="#CFCAC1" BorderBrush="#7A766F" Click="BtnHistorial_Click"/>
                                                 <Button Content="Reactivar" Style="{StaticResource BotonFila}"
                                                         Foreground="#A8C08A" BorderBrush="#A8C08A" Click="BtnReactivar_Click"/>
                                             </StackPanel>

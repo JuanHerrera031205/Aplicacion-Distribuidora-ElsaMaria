@@ -7,12 +7,33 @@
     <StackPanel Background="#25282C" Margin="20" MaxWidth="1000">
 
         <!-- Título -->
-        <TextBlock Text="Registrar Ingreso de Productos" Style="{StaticResource TituloPantalla}"/>
+        <TextBlock Text="Registrar Compra" Style="{StaticResource TituloPantalla}"/>
 
-        <!-- 1. Formulario para agregar un producto a la lista -->
+        <!-- 1. A quién se le compró -->
+        <Border Style="{StaticResource Tarjeta}" Margin="0,0,0,15">
+            <StackPanel>
+                <TextBlock Text="1. Proveedor" Style="{StaticResource TituloSeccion}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Proveedor (los proveedores se cargan en Compras → Proveedores)" Style="{StaticResource EtiquetaCampo}"/>
+                        <ComboBox x:Name="CmbProveedor" Height="40" FontSize="14" DisplayMemberPath="Nombre"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="N° de factura o remito (opcional)" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtComprobante" Style="{StaticResource CampoTexto}" MaxLength="50"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- 2. Formulario para agregar un producto a la lista -->
         <Border Style="{StaticResource Tarjeta}">
             <StackPanel>
-                <TextBlock Text="1. Agregá los productos que ingresan" Style="{StaticResource TituloSeccion}"/>
+                <TextBlock Text="2. Agregá los productos que compraste" Style="{StaticResource TituloSeccion}"/>
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -51,9 +72,18 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
+                    <!-- Lo que se le pagó al proveedor por unidad: actualiza el costo del producto -->
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Costo por unidad" Style="{StaticResource EtiquetaCampo}"
+                                   ToolTip="Lo que le pagaste al proveedor por cada unidad. Sirve para calcular la ganancia."/>
+                        <TextBox x:Name="TxtCosto" Style="{StaticResource CampoTexto}" KeyDown="Campo_KeyDown"
+                                 MaxLength="15" vistas:FiltroEntrada.Tipo="Precio"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
                         <!-- Es el precio al que se vende: reemplaza el del producto y se usa en los pedidos nuevos -->
                         <TextBlock Text="Precio de venta" Style="{StaticResource EtiquetaCampo}"
                                    ToolTip="Precio al que se le vende al cliente (no el costo). Si el producto ya existe, reemplaza su precio."/>
@@ -61,21 +91,21 @@
                                  MaxLength="15" vistas:FiltroEntrada.Tipo="Precio"/>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
                         <TextBlock Text="Cantidad que ingresa" Style="{StaticResource EtiquetaCampo}"/>
                         <TextBox x:Name="TxtCantidad" Style="{StaticResource CampoTexto}" KeyDown="Campo_KeyDown"
                                  MaxLength="6" vistas:FiltroEntrada.Tipo="Digitos"/>
                     </StackPanel>
 
                     <!-- Opcional: a partir de cuántas unidades se avisa que se está por acabar -->
-                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
                         <TextBlock Text="Avisar cuando queden" Style="{StaticResource EtiquetaCampo}"
                                    ToolTip="Stock mínimo: cuando queden estas unidades o menos, se avisa en Stock y en Registrar pedido. Vacío = 5 si es nuevo, o el que ya tenía."/>
                         <TextBox x:Name="TxtStockMinimo" Style="{StaticResource CampoTexto}" KeyDown="Campo_KeyDown"
                                  MaxLength="5" vistas:FiltroEntrada.Tipo="Digitos"/>
                     </StackPanel>
 
-                    <Button Grid.Column="3"
+                    <Button Grid.Column="4"
                             Content="+ Agregar a la lista"
                             Style="{StaticResource BotonPrincipal}"
                             VerticalAlignment="Bottom"
@@ -91,10 +121,10 @@
             </StackPanel>
         </Border>
 
-        <!-- 2. Lista del ingreso, todavía sin guardar -->
+        <!-- 3. Lista de la compra, todavía sin guardar -->
         <Border Style="{StaticResource Tarjeta}" Margin="0,15,0,0">
             <StackPanel>
-                <TextBlock Text="2. Revisá la lista y guardá el ingreso" Style="{StaticResource TituloSeccion}"/>
+                <TextBlock Text="3. Revisá la lista y guardá la compra" Style="{StaticResource TituloSeccion}"/>
 
                 <Grid MinHeight="120">
                     <DataGrid x:Name="DgIngreso"
@@ -112,9 +142,11 @@
                             <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="150"/>
                             <DataGridTextColumn Header="Marca" Binding="{Binding Marca}" Width="*" MinWidth="110"/>
                             <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria}" Width="100"/>
-                            <DataGridTextColumn Header="Precio" Binding="{Binding Precio, StringFormat=\{0:C\}}" Width="100"/>
+                            <DataGridTextColumn Header="Venta" Binding="{Binding Precio, StringFormat=\{0:C\}}" Width="95"/>
+                            <DataGridTextColumn Header="Costo" Binding="{Binding Costo, StringFormat=\{0:C\}}" Width="95"/>
                             <DataGridTextColumn Header="Cantidad" Binding="{Binding Cantidad}" Width="75"/>
-                            <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo}" Width="190"/>
+                            <DataGridTextColumn Header="Subtotal" Binding="{Binding Subtotal, StringFormat=\{0:C\}}" Width="100"/>
+                            <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo}" Width="180"/>
                             <DataGridTemplateColumn Width="80">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -154,7 +186,7 @@
                             Click="BtnVaciar_Click"/>
 
                     <Button Grid.Column="2"
-                            Content="✔ Guardar ingreso"
+                            Content="✔ Guardar compra"
                             Style="{StaticResource BotonPrincipal}"
                             Click="BtnGuardar_Click"/>
                 </Grid>

@@ -43,6 +43,9 @@ namespace Aplicacion_Distribuidora
                 args.SetObserved();
             };
 
+            // Copias de seguridad automáticas (ver ServicioCopias): solo en el programa, nunca en las pruebas
+            ServicioCopias.AutomaticasActivadas = true;
+
             base.OnStartup(e);
         }
 

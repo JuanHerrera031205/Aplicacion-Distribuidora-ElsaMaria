@@ -168,6 +168,51 @@ namespace Aplicacion_Distribuidora.Services
         public static DateTime? UltimaCopia(string carpeta = null) =>
             Listar(carpeta).Select(c => (DateTime?)c.Fecha).FirstOrDefault();
 
+        // ---------- Copias automáticas ----------
+        // El programa hace solo una copia al cerrarse, y al iniciar sesión si pasó más de un día sin copias
+        // (por si alguna vez se cerró de golpe). Se guardan las últimas CopiasAutomaticasAGuardar automáticas;
+        // las que se hacen a mano desde "Copias de seguridad" no se borran nunca.
+
+        public const string SufijoAutomatica = "-automatica";
+        public const int CopiasAutomaticasAGuardar = 30;
+        public const int HorasSinCopiaAlIniciar = 24;
+
+        // Solo el programa de verdad hace copias automáticas (lo activa App al arrancar), nunca las pruebas
+        public static bool AutomaticasActivadas { get; set; }
+
+        public static bool EsAutomatica(CopiaSeguridad copia) =>
+            Path.GetFileNameWithoutExtension(copia.Ruta).Contains(SufijoAutomatica);
+
+        // Hace una copia automática y borra las automáticas más viejas. Devuelve la ruta, o null si no se hizo.
+        // soloSiHaceFalta: solo si la última copia (de cualquier tipo) tiene más de HorasSinCopiaAlIniciar horas.
+        // Nunca falla: si no se puede, lo anota en el registro de errores y el programa sigue.
+        public static string CopiaAutomatica(bool soloSiHaceFalta, string carpeta = null, bool forzar = false)
+        {
+            if (!AutomaticasActivadas && !forzar)
+                return null;
+            try
+            {
+                if (soloSiHaceFalta && UltimaCopia(carpeta) is DateTime ultima
+                    && DateTime.Now - ultima < TimeSpan.FromHours(HorasSinCopiaAlIniciar))
+                    return null;
+
+                string ruta = Crear(carpeta, SufijoAutomatica);
+                BorrarAutomaticasViejas(carpeta);
+                return ruta;
+            }
+            catch (Exception ex)
+            {
+                Errores.Registrar(ex, "Error al hacer la copia de seguridad automática");
+                return null;
+            }
+        }
+
+        public static void BorrarAutomaticasViejas(string carpeta = null)
+        {
+            foreach (var vieja in Listar(carpeta).Where(EsAutomatica).Skip(CopiasAutomaticasAGuardar))
+                File.Delete(vieja.Ruta);
+        }
+
         private static List<string> Tablas(MySqlConnection conexion)
         {
             var tablas = new List<string>();

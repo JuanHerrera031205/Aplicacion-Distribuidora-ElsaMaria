@@ -17,10 +17,35 @@ namespace Aplicacion_Distribuidora.Views
         private string _filtroEstado = "Pendientes";
         private int? _pedidoMostradoId;
 
-        public ConsultarEstadoPedidoView()
+        // Cuenta con la que se inició sesión: queda en el historial de stock al cancelar un pedido
+        private readonly Vendedor _vendedorActual;
+
+        // "Modificar pedido": la ventana principal abre el módulo Modificar pedido con este pedido
+        public event Action<int> ModificarPedido;
+
+        public ConsultarEstadoPedidoView(Vendedor vendedorActual = null)
         {
             InitializeComponent();
+            _vendedorActual = vendedorActual;
             CargarPedidos();
+        }
+
+        // "Hoy", "mañana", "martes 18/11" y, si ya pasó sin entregarse, "atrasado"
+        public static string TextoFechaEntrega(DateTime fecha, string estado)
+        {
+            var dia = fecha.Date;
+            string texto = dia == DateTime.Today ? $"Hoy ({dia:dd/MM})"
+                : dia == DateTime.Today.AddDays(1) ? $"Mañana ({dia:dd/MM})"
+                : dia.ToString("dddd dd/MM/yyyy");
+            return ServicioPedidos.SinEntregar(estado) && dia < DateTime.Today ? texto + " · atrasado" : texto;
+        }
+
+        // Muestra el detalle de un pedido (por ejemplo, al volver de modificarlo)
+        public void MostrarPedido(int pedidoId)
+        {
+            CargarPedidos();
+            MostrarDetalle(pedidoId);
+            AplicarFiltros();
         }
 
         // Tonos apagados (baja saturación) para no fatigar la vista
@@ -48,6 +73,7 @@ namespace Aplicacion_Distribuidora.Views
                             Id = p.Id,
                             Cliente = p.Cliente.Nombre + " " + p.Cliente.Apellido,
                             Fecha = p.Fecha,
+                            FechaEntrega = p.FechaEntrega,
                             TipoEntrega = p.TipoEntrega,
                             FormaDePago = p.FormaDePago,
                             Estado = p.Estado,
@@ -168,6 +194,7 @@ namespace Aplicacion_Distribuidora.Views
                     TxtTelefono.Text = pedido.Cliente.Telefono;
                     TxtDireccion.Text = pedido.Cliente.Direccion;
                     TxtFecha.Text = pedido.Fecha.ToString("dd/MM/yyyy HH:mm");
+                    TxtFechaEntrega.Text = TextoFechaEntrega(pedido.FechaEntrega, pedido.Estado);
                     TxtTipoEntrega.Text = TextoPantalla.Mostrar(pedido.TipoEntrega);
                     TxtFormaPago.Text = TextoPantalla.Mostrar(pedido.FormaDePago);
                     TxtPago.Text = ServicioPagos.TextoPago(ServicioPagos.Cobrado(db, pedido.Id), pedido.Total);
@@ -203,6 +230,10 @@ namespace Aplicacion_Distribuidora.Views
             // Contado sin pagar: el botón se ve, pero no se puede entregar hasta registrar el pago
             bool faltaPago = siguiente == "Entregado" && ServicioPedidos.FaltaPagoParaEntregar(formaDePago, pagado);
             BtnAvanzar.IsEnabled = !faltaPago;
+
+            BtnModificarPedido.Visibility = ServicioPedidos.SePuedeModificar(estado)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
 
             BtnCancelarPedido.Visibility = ServicioPedidos.SePuedeCancelar(estado)
                 ? Visibility.Visible
@@ -282,6 +313,12 @@ namespace Aplicacion_Distribuidora.Views
                 () => DocumentosImpresos.HojaDeReparto(paradas, ahora, negocio));
         }
 
+        private void BtnModificarPedido_Click(object sender, RoutedEventArgs e)
+        {
+            if (_pedidoMostradoId is int pedidoId)
+                ModificarPedido?.Invoke(pedidoId);
+        }
+
         private void BtnCancelarPedido_Click(object sender, RoutedEventArgs e)
         {
             if (_pedidoMostradoId is not int pedidoId)
@@ -315,7 +352,7 @@ namespace Aplicacion_Distribuidora.Views
 
             EjecutarAccion(pedidoId, db =>
             {
-                decimal devuelto = ServicioPedidos.Cancelar(db, pedidoId);
+                decimal devuelto = ServicioPedidos.Cancelar(db, pedidoId, _vendedorActual?.Id);
                 if (devuelto > 0)
                     MessageBox.Show($"Pedido cancelado y pago anulado.\nDevolvele {devuelto:C} al cliente.",
                         "Pedido cancelado", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -352,6 +389,10 @@ namespace Aplicacion_Distribuidora.Views
         public int Id { get; set; }
         public string Cliente { get; set; }
         public DateTime Fecha { get; set; }
+        public DateTime FechaEntrega { get; set; }
+        public string FechaEntregaTexto => FechaEntrega.Date == DateTime.Today ? "Hoy" : FechaEntrega.ToString("dd/MM/yyyy");
+        // Ya pasó el día de entrega y sigue sin entregar
+        public bool EntregaAtrasada => ServicioPedidos.SinEntregar(Estado) && FechaEntrega.Date < DateTime.Today;
         public string TipoEntrega { get; set; }
         public string FormaDePago { get; set; }
         public string Estado { get; set; }

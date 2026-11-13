@@ -174,6 +174,37 @@ namespace Aplicacion_Distribuidora.Views
                 return;
             }
 
+            string metodo = (CmbMetodoPago.SelectedItem as ComboBoxItem).Content.ToString();
+            decimal falta;
+            try
+            {
+                using var db = new AppDbContext();
+                falta = _pedidoSeleccionado.Total - ServicioPagos.Cobrado(db, _pedidoSeleccionado.Id);
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "leer el pedido");
+                return;
+            }
+            if (importe > falta)
+            {
+                MessageBox.Show($"El importe es mayor a lo que falta pagar ({falta:C}).", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var confirmacion = new Confirmacion("Registrar pago")
+                .Dato("Pedido", $"N° {_pedidoSeleccionado.Id} · {_pedidoSeleccionado.Fecha:dd/MM/yyyy}")
+                .Dato("Cliente", $"{_pedidoSeleccionado.Cliente.Nombre} {_pedidoSeleccionado.Cliente.Apellido}")
+                .Dato("Total del pedido", $"{_pedidoSeleccionado.Total:C}")
+                .Dato("Faltaba pagar", $"{falta:C}")
+                .Dato("Método", metodo)
+                .Dato("Después de este pago", importe >= falta ? "El pedido queda pagado" : $"Queda debiendo {falta - importe:C}")
+                .Total($"Paga ahora: {importe:C}")
+                .Boton("✔ Registrar pago");
+            if (!confirmacion.Pedir(this))
+                return;
+
             try
             {
                 using (var db = new AppDbContext())
@@ -181,9 +212,9 @@ namespace Aplicacion_Distribuidora.Views
                     var pago = ServicioPagos.Registrar(db, _pedidoSeleccionado.Id,
                         (CmbMetodoPago.SelectedItem as ComboBoxItem).Content.ToString(), importe);
 
-                    decimal falta = _pedidoSeleccionado.Total - ServicioPagos.Cobrado(db, _pedidoSeleccionado.Id);
+                    decimal queda = _pedidoSeleccionado.Total - ServicioPagos.Cobrado(db, _pedidoSeleccionado.Id);
                     MessageBox.Show($"Pago registrado correctamente.\nMonto: {pago.Importe:C}\nMétodo: {pago.MetodoPago}" +
-                                    (falta > 0 ? $"\n\nPago parcial: todavía falta pagar {falta:C}." : "\n\nEl pedido quedó pagado."),
+                                    (queda > 0 ? $"\n\nPago parcial: todavía falta pagar {queda:C}." : "\n\nEl pedido quedó pagado."),
                         "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }

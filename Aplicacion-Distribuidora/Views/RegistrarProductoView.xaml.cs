@@ -20,24 +20,37 @@ namespace Aplicacion_Distribuidora.Views
         // La lista de productos registrados está en la pantalla Stock.
         private List<Producto> _productos = new List<Producto>();
 
-        public RegistrarProductoView()
+        // Cuenta con la que se inició sesión: queda en el historial de stock de cada ingreso
+        private readonly Vendedor _vendedorActual;
+
+        public RegistrarProductoView(Vendedor vendedorActual = null)
         {
             InitializeComponent();
+            _vendedorActual = vendedorActual;
             CargarDatos();
             ActualizarListaIngreso();
         }
 
-        // Vuelve a leer los productos sin borrar lo escrito ni la lista del ingreso
+        // Vuelve a leer los productos y proveedores sin borrar lo escrito ni la lista de la compra
         public void Actualizar() => CargarDatos();
+
+        // Opción para comprar sin elegir proveedor
+        private static readonly Proveedor SinProveedor = new Proveedor { Id = 0, Nombre = "(Sin proveedor)" };
 
         private void CargarDatos()
         {
             // Cambiar las opciones de un ComboBox editable puede borrar lo escrito: se guarda y se repone
             string nombre = CmbNombre.Text, marca = CmbMarca.Text, categoria = CmbCategoria.Text;
+            int proveedorElegido = (CmbProveedor.SelectedItem as Proveedor)?.Id ?? 0;
             try
             {
                 using (var db = new AppDbContext())
                 {
+                    var proveedores = new List<Proveedor> { SinProveedor };
+                    proveedores.AddRange(ServicioProveedores.Activos(db));
+                    CmbProveedor.ItemsSource = proveedores;
+                    CmbProveedor.SelectedItem = proveedores.FirstOrDefault(p => p.Id == proveedorElegido) ?? SinProveedor;
+
                     _productos = db.Productos.OrderBy(p => p.Nombre).ToList();
                     CmbNombre.ItemsSource = ServicioProductos.NombresRegistrados(db);
                     CmbMarca.ItemsSource = ServicioProductos.MarcasRegistradas(db);
@@ -82,6 +95,8 @@ namespace Aplicacion_Distribuidora.Views
                     TxtStockMinimo.Text = existente.StockMinimo.ToString();
                 if (string.IsNullOrWhiteSpace(TxtPrecio.Text))
                     TxtPrecio.Text = existente.Precio.ToString("0.##", CultureInfo.CurrentCulture);
+                if (string.IsNullOrWhiteSpace(TxtCosto.Text) && existente.Costo > 0)
+                    TxtCosto.Text = existente.Costo.ToString("0.##", CultureInfo.CurrentCulture);
             }
             else
             {
@@ -107,6 +122,13 @@ namespace Aplicacion_Distribuidora.Views
 
         private void BtnAgregar_Click(object sender, RoutedEventArgs e)
         {
+            if (!ConversorNumeros.TryParseDecimal(TxtCosto.Text, out decimal costo) || costo <= 0)
+            {
+                MessageBox.Show("Ingresá el costo por unidad (lo que le pagaste al proveedor).", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             if (!ConversorNumeros.TryParseDecimal(TxtPrecio.Text, out decimal precio) || precio <= 0)
             {
                 MessageBox.Show("El precio ingresado no es válido.", "Atención",
@@ -133,6 +155,16 @@ namespace Aplicacion_Distribuidora.Views
                 stockMinimo = minimo;
             }
 
+            // Vender por debajo del costo casi siempre es un error de tipeo: se pregunta
+            if (costo >= precio)
+            {
+                var respuesta = MessageBox.Show(
+                    $"El costo ({costo:C}) es igual o mayor que el precio de venta ({precio:C}): se vendería sin ganancia.\n\n¿Agregarlo igual?",
+                    "Revisá los precios", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                if (respuesta != MessageBoxResult.Yes)
+                    return;
+            }
+
             var existente = BuscarExistente(CmbNombre.Text, CmbMarca.Text);
             var ingreso = new IngresoProductoTemp
             {
@@ -142,6 +174,7 @@ namespace Aplicacion_Distribuidora.Views
                 Marca = existente?.Marca ?? CmbMarca.Text,
                 Categoria = CmbCategoria.Text,
                 Precio = precio,
+                Costo = costo,
                 Cantidad = cantidad,
                 CodigoExistente = existente?.Codigo,
                 StockActual = existente?.Stock
@@ -162,6 +195,7 @@ namespace Aplicacion_Distribuidora.Views
             // Se dejan marca y categoría, porque suelen ingresar varios productos de la misma marca
             CmbNombre.Text = "";
             TxtPrecio.Text = "";
+            TxtCosto.Text = "";
             TxtCantidad.Text = "";
             TxtStockMinimo.Text = "";
             TxtInfoProducto.Visibility = Visibility.Collapsed;
@@ -179,7 +213,7 @@ namespace Aplicacion_Distribuidora.Views
             TxtResumen.Text = _ingreso.Count == 0
                 ? ""
                 : $"{_ingreso.Count} producto(s): {nuevos} nuevo(s), {reposiciones} reposición(es) · " +
-                  $"{_ingreso.Sum(i => i.Cantidad)} unidades";
+                  $"{_ingreso.Sum(i => i.Cantidad)} unidades · Total de la compra: {_ingreso.Sum(i => i.Subtotal):C}";
         }
 
         private void BtnQuitar_Click(object sender, RoutedEventArgs e)
@@ -214,17 +248,34 @@ namespace Aplicacion_Distribuidora.Views
                 return;
             }
 
+            var elegido = CmbProveedor.SelectedItem as Proveedor;
+            var confirmacion = new Confirmacion("Registrar compra")
+                .Dato("Proveedor", elegido?.Nombre ?? SinProveedor.Nombre)
+                .Dato("Comprobante", TxtComprobante.Text.Trim())
+                .Dato("Productos", $"{_ingreso.Count} producto(s), {_ingreso.Sum(i => i.Cantidad)} unidades " +
+                                   $"({_ingreso.Count(i => i.CodigoExistente == null)} nuevo(s))")
+                .Lineas(_ingreso.Select(i => $"{i.Cantidad} × {i.Nombre} - {i.Marca} — costo {i.Costo:C} = {i.Subtotal:C} · venta {i.Precio:C}"))
+                .Total($"Total de la compra: {_ingreso.Sum(i => i.Subtotal):C}")
+                .Aviso(_ingreso.Any(i => i.Costo >= i.Precio) ? "Hay productos con un costo igual o mayor que su precio de venta." : null)
+                .Boton("✔ Guardar compra");
+            if (!confirmacion.Pedir(this))
+                return;
+
             try
             {
                 using (var db = new AppDbContext())
                 {
-                    var guardados = ServicioProductos.RegistrarIngreso(db, _ingreso);
+                    var proveedor = CmbProveedor.SelectedItem as Proveedor;
+                    int? proveedorId = proveedor == null || proveedor.Id == 0 ? null : proveedor.Id;
+                    var guardados = ServicioProductos.RegistrarIngreso(db, _ingreso, _vendedorActual?.Id,
+                        proveedorId, TxtComprobante.Text);
 
                     var lineas = guardados.Select(p => $"  {p.Codigo}  {p.NombreCompleto} — stock: {p.Stock}");
-                    MessageBox.Show("Ingreso guardado correctamente.\n\n" + string.Join("\n", lineas),
+                    MessageBox.Show("Compra guardada correctamente.\n\n" + string.Join("\n", lineas),
                         "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
 
+                TxtComprobante.Text = "";
                 _ingreso.Clear();
                 ActualizarListaIngreso();
                 CargarDatos();
@@ -235,7 +286,7 @@ namespace Aplicacion_Distribuidora.Views
             }
             catch (Exception ex)
             {
-                Errores.Mostrar(ex, "guardar el producto");
+                Errores.Mostrar(ex, "guardar la compra");
             }
         }
     }

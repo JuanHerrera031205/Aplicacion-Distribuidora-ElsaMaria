@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Aplicacion_Distribuidora.Data;
@@ -44,6 +44,7 @@ namespace Aplicacion_Distribuidora.Services
             {
                 Id = pedido.Id,
                 Fecha = pedido.Fecha,
+                FechaEntrega = pedido.FechaEntrega,
                 Cliente = pedido.Cliente.NombreCompleto,
                 Dni = pedido.Cliente.DNI,
                 Direccion = pedido.Cliente.Direccion,

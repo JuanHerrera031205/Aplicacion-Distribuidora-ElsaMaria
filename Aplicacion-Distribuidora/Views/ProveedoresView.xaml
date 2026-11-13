@@ -1,0 +1,118 @@
+<UserControl x:Class="Aplicacion_Distribuidora.Views.ProveedoresView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Proveedores: alta, modificación, baja. La lista muestra cuánto se le compró a cada uno. -->
+    <Grid Background="#25282C" Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Proveedores" Style="{StaticResource TituloPantalla}"/>
+
+        <!-- Formulario -->
+        <Border Grid.Row="1" Style="{StaticResource Tarjeta}" Margin="0,0,0,15">
+            <StackPanel>
+                <TextBlock x:Name="TxtTituloFormulario" Text="Nuevo proveedor" Style="{StaticResource TituloSeccion}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Nombre o razón social" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtNombre" Style="{StaticResource CampoTexto}" MaxLength="100"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Teléfono / WhatsApp" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtTelefono" Style="{StaticResource CampoTexto}" MaxLength="40"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="CUIT (opcional)" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtCuit" Style="{StaticResource CampoTexto}" MaxLength="13"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="Observaciones (qué le comprás, días de visita...)" Style="{StaticResource EtiquetaCampo}" Margin="0,12,0,5"/>
+                <TextBox x:Name="TxtObservaciones" Style="{StaticResource CampoTexto}" MaxLength="300"/>
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="200"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TxtMensaje" Grid.Column="0" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Foreground="#CC8B7E" Visibility="Collapsed"/>
+                    <Button x:Name="BtnCancelar" Grid.Column="1" Content="Limpiar" Style="{StaticResource BotonPeligro}"
+                            Margin="0,0,10,0" Click="BtnCancelar_Click"/>
+                    <Button x:Name="BtnGuardar" Grid.Column="2" Content="✔ Agregar proveedor" Style="{StaticResource BotonPrincipal}"
+                            Click="BtnGuardar_Click"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Lista -->
+        <Border Grid.Row="2" Style="{StaticResource Tarjeta}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0">
+                    <CheckBox x:Name="ChkVerBajas" DockPanel.Dock="Right" Content="Mostrar dados de baja"
+                              Style="{StaticResource Casilla}" FontSize="13" VerticalAlignment="Top"
+                              Checked="ChkVerBajas_Cambio" Unchecked="ChkVerBajas_Cambio"/>
+                    <TextBlock Text="Proveedores cargados" Style="{StaticResource TituloSeccion}"/>
+                </DockPanel>
+                <Grid Grid.Row="1">
+                    <DataGrid x:Name="DgProveedores"
+                              RowStyle="{StaticResource FilaConBajas}"
+                              Background="#30343A"
+                              Foreground="#CFCAC1"
+                              BorderBrush="#8FB3A6"
+                              BorderThickness="1"
+                              RowBackground="#30343A"
+                              AlternatingRowBackground="#3B4047"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="150"/>
+                            <DataGridTextColumn Header="Teléfono" Binding="{Binding Telefono}" Width="130"/>
+                            <DataGridTextColumn Header="CUIT" Binding="{Binding Cuit}" Width="115"/>
+                            <DataGridTextColumn Header="Observaciones" Binding="{Binding Observaciones}" Width="*" MinWidth="140"/>
+                            <DataGridTextColumn Header="Compras" Binding="{Binding Compras}" Width="75"/>
+                            <DataGridTextColumn Header="Total comprado" Binding="{Binding TotalComprado, StringFormat=\{0:C\}}" Width="120"/>
+                            <DataGridTextColumn Header="Última compra" Binding="{Binding UltimaCompra, StringFormat=dd/MM/yyyy, TargetNullValue=-}" Width="105"/>
+                            <DataGridTemplateColumn Width="Auto">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal" Style="{StaticResource SoloSiActivo}">
+                                                <Button Content="Modificar" Style="{StaticResource BotonFila}" Margin="0,0,6,0"
+                                                        Foreground="#8FB3A6" BorderBrush="#8FB3A6" Click="BtnModificar_Click"/>
+                                                <Button Content="Compras" Style="{StaticResource BotonFila}" Margin="0,0,6,0"
+                                                        Foreground="#CFCAC1" BorderBrush="#7A766F" Click="BtnCompras_Click"/>
+                                                <Button Content="Eliminar" Style="{StaticResource BotonFila}" Click="BtnEliminar_Click"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Style="{StaticResource SoloSiDadoDeBaja}">
+                                                <Button Content="Reactivar" Style="{StaticResource BotonFila}"
+                                                        Foreground="#A8C08A" BorderBrush="#A8C08A" Click="BtnReactivar_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="TxtListaVacia" Text="Todavía no cargaste proveedores."
+                               Style="{StaticResource TextoVacio}" Visibility="Collapsed"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -15,9 +15,16 @@ namespace Aplicacion_Distribuidora.Views
         // Todos los productos, incluidos los dados de baja (se muestran solo si se marca "Mostrar dados de baja")
         private List<Producto> _productos = new List<Producto>();
 
-        public StockView()
+        // Cuenta con la que se inició sesión: queda registrada en los ajustes de stock
+        private readonly Vendedor _vendedorActual;
+
+        // "Historial" de un producto: la ventana principal abre Movimientos de stock filtrado por ese producto
+        public event Action<Producto> VerHistorial;
+
+        public StockView(Vendedor vendedorActual = null)
         {
             InitializeComponent();
+            _vendedorActual = vendedorActual;
             CargarProductos();
         }
 
@@ -100,6 +107,53 @@ namespace Aplicacion_Distribuidora.Views
 
             // Se recarga después de que la tabla termine la edición (recargar durante la edición no se permite)
             Dispatcher.BeginInvoke(new Action(CargarProductos));
+        }
+
+        private void BtnEditar_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as Button)?.DataContext is Producto producto && EditarProductoWindow.Mostrar(this, producto))
+                CargarProductos();
+        }
+
+        private void BtnAjustar_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as Button)?.DataContext is not Producto producto)
+                return;
+
+            // Se lee el stock otra vez: pudo cambiar desde que se cargó la lista (un pedido, otra PC)
+            Producto actual;
+            try
+            {
+                using var db = new AppDbContext();
+                actual = db.Productos.Find(producto.Id);
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "leer el producto");
+                return;
+            }
+
+            if (actual == null)
+            {
+                MessageBox.Show("El producto ya no existe.", "Atención", MessageBoxButton.OK, MessageBoxImage.Warning);
+                CargarProductos();
+                return;
+            }
+
+            if (AjustarStockWindow.Mostrar(this, actual, _vendedorActual?.Id))
+                CargarProductos();
+        }
+
+        private void BtnHistorial_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as Button)?.DataContext is Producto producto)
+                VerHistorial?.Invoke(producto);
+        }
+
+        private void BtnActualizarPrecios_Click(object sender, RoutedEventArgs e)
+        {
+            if (ActualizarPreciosWindow.Mostrar(this))
+                CargarProductos();
         }
 
         private void BtnReactivar_Click(object sender, RoutedEventArgs e)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -18,10 +18,19 @@ namespace Aplicacion_Distribuidora.Views
         public const double AltoA4 = 1122.5;
         public const double Margen = 48;
 
+        // Congelados: se crean una sola vez y se pueden usar desde cualquier hilo (si no, un documento armado
+        // en otro hilo, como la impresión o las pruebas, falla con "pertenece a un subproceso diferente")
         private static readonly Brush Negro = Brushes.Black;
-        private static readonly Brush Gris = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x55));
-        private static readonly Brush Linea = new SolidColorBrush(Color.FromRgb(0xBB, 0xBB, 0xBB));
-        private static readonly Brush FondoEncabezado = new SolidColorBrush(Color.FromRgb(0xEE, 0xEE, 0xEE));
+        private static readonly Brush Gris = Congelado(Color.FromRgb(0x55, 0x55, 0x55));
+        private static readonly Brush Linea = Congelado(Color.FromRgb(0xBB, 0xBB, 0xBB));
+        private static readonly Brush FondoEncabezado = Congelado(Color.FromRgb(0xEE, 0xEE, 0xEE));
+
+        private static Brush Congelado(Color color)
+        {
+            var pincel = new SolidColorBrush(color);
+            pincel.Freeze();
+            return pincel;
+        }
 
         // ---------- Comprobante del pedido ----------
 
@@ -33,7 +42,7 @@ namespace Aplicacion_Distribuidora.Views
             doc.Blocks.Add(Datos(
                 ("Cliente", pedido.Cliente), ("DNI", pedido.Dni),
                 ("Dirección", pedido.Direccion), ("Teléfono", pedido.Telefono),
-                ("Entrega", pedido.TipoEntrega), ("Tipo de cliente", pedido.FormaDePago),
+                ("Entrega", $"{pedido.TipoEntrega} · {pedido.FechaEntrega:dd/MM/yyyy}"), ("Tipo de cliente", pedido.FormaDePago),
                 ("Estado", pedido.Estado), ("Vendedor", pedido.Vendedor)));
 
             doc.Blocks.Add(Tabla(
@@ -100,34 +109,35 @@ namespace Aplicacion_Distribuidora.Views
         public static FlowDocument Caja(CajaDelDia caja, DatosNegocio negocio)
         {
             var doc = Nuevo();
-            Encabezado(doc, negocio, "Caja del día", $"{caja.Dia:dddd dd/MM/yyyy} · impreso el {DateTime.Now:dd/MM/yyyy HH:mm}");
+            Encabezado(doc, negocio, "Caja del día", $"{caja.Dia:dddd dd/MM/yyyy} · generado el {DateTime.Now:dd/MM/yyyy HH:mm}");
 
             doc.Blocks.Add(Tabla(
-                new[] { Col("Método"), Col("Cobrado", 120, TextAlignment.Right), Col("Devuelto", 120, TextAlignment.Right),
-                        Col("Total", 120, TextAlignment.Right) },
-                CajaDelDia.Metodos.Select(m => new[] { m, $"{caja.Cobrado(m):C}", $"{caja.Devuelto(m):C}", $"{caja.Neto(m):C}" })
-                    .Append(new[] { "Total del día", $"{caja.Cobrado():C}", $"{caja.Devuelto():C}", $"{caja.Neto():C}" })));
+                new[] { Col("Método"), Col("Cobrado", 105, TextAlignment.Right), Col("Devuelto", 105, TextAlignment.Right),
+                        Col("Gastos", 105, TextAlignment.Right), Col("Total", 105, TextAlignment.Right) },
+                CajaDelDia.Metodos.Select(m => new[] { m, $"{caja.Cobrado(m):C}", $"{caja.Devuelto(m):C}", $"{caja.Gastado(m):C}", $"{caja.Saldo(m):C}" })
+                    .Append(new[] { "Total del día", $"{caja.Cobrado():C}", $"{caja.Devuelto():C}", $"{caja.Gastado():C}", $"{caja.Saldo():C}" })));
 
             doc.Blocks.Add(Subtitulo("Movimientos"));
             if (caja.Movimientos.Count == 0)
-                doc.Blocks.Add(Nota("No hubo cobros ni devoluciones este día."));
+                doc.Blocks.Add(Nota("No hubo cobros, devoluciones ni gastos este día."));
             else
                 doc.Blocks.Add(Tabla(
-                    new[] { Col("Hora", 55), Col("Movimiento", 90), Col("Pedido", 60, TextAlignment.Right), Col("Cliente"),
+                    new[] { Col("Hora", 55), Col("Movimiento", 90), Col("Pedido", 60, TextAlignment.Right), Col("Cliente / detalle"),
                             Col("Método", 100), Col("Importe", 100, TextAlignment.Right) },
                     caja.Movimientos.Select(m => new[]
                     {
-                        m.Hora.ToString("HH:mm"), m.Tipo, m.PedidoId.ToString(), m.Cliente,
+                        m.Hora.ToString("HH:mm"), m.Tipo, m.PedidoId?.ToString() ?? "", m.Cliente,
                         TextoPantalla.Mostrar(m.Metodo), $"{m.Importe:C}"
                     })));
 
-            // Arqueo a mano: lo que hay en la caja contra lo que dice el sistema
-            doc.Blocks.Add(Subtitulo("Arqueo"));
+            // Arqueo: lo que hay en la caja contra lo que dice el sistema (a mano si todavía no se cerró)
+            doc.Blocks.Add(Subtitulo("Arqueo de efectivo"));
             doc.Blocks.Add(Datos(
-                ("Efectivo según el sistema", $"{caja.Neto("Efectivo"):C}"),
-                ("Efectivo contado", "$ ____________"),
-                ("Diferencia", "$ ____________"),
-                ("Observaciones", "")));
+                ("Efectivo al abrir", $"{caja.EfectivoInicial:C}"),
+                ("Efectivo según el sistema", $"{caja.EfectivoEsperado:C}"),
+                ("Efectivo contado", caja.Cerrada ? $"{caja.Apertura.EfectivoContado:C}" : "$ ____________"),
+                ("Diferencia", caja.Diferencia is decimal d ? $"{d:C}" : "$ ____________"),
+                ("Observaciones", caja.Apertura?.Observacion ?? "")));
             doc.Blocks.Add(Firma("Firma del responsable"));
             return doc;
         }

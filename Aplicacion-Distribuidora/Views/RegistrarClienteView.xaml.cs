@@ -42,6 +42,15 @@ namespace Aplicacion_Distribuidora.Views
             {
                 using (var db = new AppDbContext())
                 {
+                    // Primero se controlan los datos (cada error se marca en su campo); recién con todo bien
+                    // se muestra el resumen para confirmar
+                    var errores = ServicioClientes.Validar(db, datos, _clienteEditandoId);
+                    if (errores.Count > 0)
+                        throw new DatosClienteInvalidos(errores);
+                    ValidacionCliente.Normalizar(datos);
+                    if (!ConfirmarCliente(datos))
+                        return;
+
                     if (_clienteEditandoId is int clienteId)
                     {
                         ServicioClientes.Modificar(db, clienteId, datos);
@@ -81,6 +90,17 @@ namespace Aplicacion_Distribuidora.Views
             }
         }
 
+        private bool ConfirmarCliente(DatosCliente datos) =>
+            new Confirmacion(_clienteEditandoId == null ? "Registrar cliente" : "Guardar cambios del cliente")
+                .Dato("Cliente", $"{datos.Nombre} {datos.Apellido}")
+                .Dato("DNI", datos.DNI)
+                .Dato("Teléfono", datos.Telefono.ToString())
+                .Dato("Dirección", datos.Direccion.ToString())
+                .Dato("Tipo de cliente", TextoPantalla.Mostrar(datos.TipoDeCliente))
+                .Dato("Lista de precios", datos.ListaPrecios)
+                .Boton(_clienteEditandoId == null ? "✔ Registrar cliente" : "✔ Guardar cambios")
+                .Pedir(this);
+
         private void BtnCancelar_Click(object sender, RoutedEventArgs e)
         {
             // Si se estaba modificando, "Cancelar" vuelve a la lista de clientes sin guardar
@@ -108,7 +128,8 @@ namespace Aplicacion_Distribuidora.Views
                 ["Depto"] = (TxtDepto, ErrDepto),
                 ["Localidad"] = (TxtLocalidad, ErrLocalidad),
                 ["Provincia"] = (CmbProvincia, ErrProvincia),
-                ["Tipo"] = (CmbFormaPago, ErrTipo)
+                ["Tipo"] = (CmbFormaPago, ErrTipo),
+                ["Lista"] = (CmbListaPrecios, ErrLista)
             };
 
             CmbProvincia.ItemsSource = ValidacionCliente.Provincias;
@@ -146,7 +167,8 @@ namespace Aplicacion_Distribuidora.Views
                 Localidad = TxtLocalidad.Text,
                 Provincia = CmbProvincia.SelectedItem as string ?? ""
             },
-            TipoDeCliente = (CmbFormaPago.SelectedItem as ComboBoxItem)?.Tag as string ?? ""
+            TipoDeCliente = (CmbFormaPago.SelectedItem as ComboBoxItem)?.Tag as string ?? "",
+            ListaPrecios = (CmbListaPrecios.SelectedItem as ComboBoxItem)?.Tag as string ?? ""
         };
 
         private Telefono LeerTelefono() => new Telefono
@@ -268,6 +290,8 @@ namespace Aplicacion_Distribuidora.Views
 
             CmbFormaPago.SelectedItem = CmbFormaPago.Items.Cast<ComboBoxItem>()
                 .FirstOrDefault(i => (string)i.Tag == cliente.FormaDePago);
+            CmbListaPrecios.SelectedItem = CmbListaPrecios.Items.Cast<ComboBoxItem>()
+                .FirstOrDefault(i => (string)i.Tag == cliente.ListaPrecios) ?? CmbListaPrecios.Items[0];
 
             TxtTituloFormulario.Text = $"Modificar cliente: {cliente.Nombre} {cliente.Apellido}";
             BtnGuardar.Content = "✔ Guardar cambios";
@@ -298,6 +322,7 @@ namespace Aplicacion_Distribuidora.Views
             ChkCelular.IsChecked = true;
             CmbProvincia.SelectedItem = null;
             CmbFormaPago.SelectedItem = null;
+            CmbListaPrecios.SelectedIndex = 0;
             MostrarErrores(new Dictionary<string, string>());
             TxtMensaje.Visibility = Visibility.Collapsed;
 

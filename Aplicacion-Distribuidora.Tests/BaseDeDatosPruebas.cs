@@ -19,6 +19,9 @@ namespace Aplicacion_Distribuidora.Tests
             // Las pantallas crean su propio AppDbContext: también tienen que usar la base de pruebas
             AppDbContext.CadenaConexion = ConnectionString;
 
+            // Las pantallas piden confirmar antes de guardar: en las pruebas se confirma solo (sin abrir ventanas)
+            Aplicacion_Distribuidora.Views.Confirmacion.Responder = _ => true;
+
             _opciones = new DbContextOptionsBuilder<AppDbContext>()
                 .UseMySql(ConnectionString, ServerVersion.AutoDetect(ConnectionString))
                 .Options;
@@ -34,9 +37,15 @@ namespace Aplicacion_Distribuidora.Tests
         public void Limpiar()
         {
             using var db = NuevoContexto();
+            db.MovimientosStock.ExecuteDelete();
             db.Pagos.ExecuteDelete();
             db.DetallesPedido.ExecuteDelete();
             db.Pedidos.ExecuteDelete();
+            db.DetallesCompra.ExecuteDelete();
+            db.Compras.ExecuteDelete();
+            db.Proveedores.ExecuteDelete();
+            db.Gastos.ExecuteDelete();
+            db.CierresCaja.ExecuteDelete();
             db.Clientes.ExecuteDelete();
             db.Productos.ExecuteDelete();
             db.Vendedores.ExecuteDelete();

@@ -165,6 +165,19 @@
                         <DataGridTextColumn Header="N°" Binding="{Binding Id}" Width="50"/>
                         <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="*" MinWidth="110"/>
                         <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="115"/>
+                        <!-- Día en que se entrega: en naranja si ya pasó y todavía no se entregó -->
+                        <DataGridTextColumn Header="Para el" Binding="{Binding FechaEntregaTexto}" SortMemberPath="FechaEntrega" Width="85">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding EntregaAtrasada}" Value="True">
+                                            <Setter Property="Foreground" Value="#D6A274"/>
+                                            <Setter Property="FontWeight" Value="Bold"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="Entrega" Binding="{Binding TipoEntrega, Converter={StaticResource TextoPantalla}}" Width="70"/>
                         <DataGridTextColumn Header="Tipo de cliente" Binding="{Binding FormaDePago, Converter={StaticResource TextoPantalla}}" Width="110"/>
                         <DataGridTemplateColumn Header="Estado" Width="115" SortMemberPath="OrdenEstado">
@@ -246,6 +259,8 @@
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="Fecha" Style="{StaticResource Etiqueta}"/>
                                         <TextBlock x:Name="TxtFecha" Style="{StaticResource Dato}"/>
+                                        <TextBlock Text="Fecha de entrega" Style="{StaticResource Etiqueta}"/>
+                                        <TextBlock x:Name="TxtFechaEntrega" Style="{StaticResource Dato}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Text="Entrega" Style="{StaticResource Etiqueta}"/>
@@ -303,6 +318,12 @@
                             <Button x:Name="BtnAvanzar"
                                     Style="{StaticResource BotonPrincipal}"
                                     Click="BtnAvanzar_Click"/>
+                            <!-- Solo mientras no salió del depósito (Registrado o En preparación) -->
+                            <Button x:Name="BtnModificarPedido"
+                                    Content="✏ Modificar pedido"
+                                    Style="{StaticResource BotonPeligro}" Foreground="#D9C27E" BorderBrush="#D9C27E"
+                                    Margin="0,8,0,0"
+                                    Click="BtnModificarPedido_Click"/>
                             <Button x:Name="BtnCancelarPedido"
                                     Content="Cancelar pedido"
                                     Style="{StaticResource BotonPeligro}"
@@ -314,9 +335,9 @@
                                        FontSize="13"
                                        TextWrapping="Wrap"
                                        TextAlignment="Center"/>
-                            <!-- Se puede imprimir en cualquier estado (también entregados o cancelados) -->
+                            <!-- Se puede descargar en cualquier estado (también entregados o cancelados) -->
                             <Button x:Name="BtnComprobante"
-                                    Content="🖨 Imprimir comprobante"
+                                    Content="⬇ Descargar comprobante"
                                     Style="{StaticResource BotonPeligro}" Foreground="#8FB3A6" BorderBrush="#8FB3A6"
                                     Margin="0,8,0,0"
                                     Click="BtnComprobante_Click"/>

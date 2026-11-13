@@ -28,8 +28,12 @@ namespace Aplicacion_Distribuidora.Views
             _temporizadorBusqueda = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _temporizadorBusqueda.Tick += TemporizadorBusqueda_Tick;
 
+            DpFechaEntrega.DisplayDateStart = DateTime.Today;
+            DpFechaEntrega.SelectedDate = DateTime.Today;
             CargarProductos();
         }
+
+        private bool ClienteMayorista => ServicioPrecios.EsMayorista(_clienteSeleccionado);
 
         // Vuelve a leer los productos (el stock pudo cambiar) sin perder el cliente,
         // los productos ya agregados al pedido ni lo elegido
@@ -136,6 +140,10 @@ namespace Aplicacion_Distribuidora.Views
             TxtInfoCliente.Text = $"Cliente: {cliente.NombreCompleto} | DNI: {cliente.DNI}";
             TxtInfoCliente.Visibility = Visibility.Visible;
             MostrarTipoCliente(cliente.FormaDePago);
+
+            // Los precios dependen de la lista del cliente: se recalcula lo que ya se agregó
+            ServicioPrecios.Recalcular(_detalles, ClienteMayorista);
+            ActualizarListaProductos();
         }
 
         // Pedidos sin pagar del cliente y su total. Si no se puede consultar, no se avisa (no impide seguir).
@@ -162,6 +170,10 @@ namespace Aplicacion_Distribuidora.Views
 
             PanelCobro.Visibility = tipo == "Contado" ? Visibility.Visible : Visibility.Collapsed;
             CmbCobro.SelectedIndex = 0;
+
+            TxtListaPrecios.Text = tipo == null ? ""
+                : ClienteMayorista ? "Lista de precios: mayorista."
+                : "Lista de precios: minorista (los productos con precio por cantidad bajan solos al llegar a esa cantidad).";
         }
 
         private void MostrarSugerencias(List<Cliente> clientes)
@@ -183,6 +195,8 @@ namespace Aplicacion_Distribuidora.Views
                 _clienteSeleccionado = null;
                 TxtInfoCliente.Visibility = Visibility.Collapsed;
                 MostrarTipoCliente(null);
+                ServicioPrecios.Recalcular(_detalles, false);
+                ActualizarListaProductos();
             }
 
             _temporizadorBusqueda.Stop();
@@ -270,7 +284,7 @@ namespace Aplicacion_Distribuidora.Views
 
             try
             {
-                ServicioPedidos.AgregarProducto(_detalles, producto, cantidad);
+                ServicioPedidos.AgregarProducto(_detalles, producto, cantidad, clienteMayorista: ClienteMayorista);
             }
             catch (InvalidOperationException ex)
             {
@@ -339,23 +353,51 @@ namespace Aplicacion_Distribuidora.Views
                 return;
             }
 
+            // Solo los clientes de contado pueden pagar en el momento (el combo no se ve para los demás)
+            string cobro = PanelCobro.Visibility == Visibility.Visible
+                ? (CmbCobro.SelectedItem as ComboBoxItem)?.Tag as string
+                : null;
+            var entrega = DpFechaEntrega.SelectedDate ?? DateTime.Today;
+            if (entrega.Date < DateTime.Today)
+            {
+                MessageBox.Show("La fecha de entrega no puede ser anterior a hoy.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var confirmacion = new Confirmacion("Registrar pedido")
+                .Dato("Cliente", $"{_clienteSeleccionado.NombreCompleto} (DNI {_clienteSeleccionado.DNI})")
+                .Dato("Tipo de cliente", TextoPantalla.Mostrar(_clienteSeleccionado.FormaDePago))
+                .Dato("Lista de precios", _clienteSeleccionado.ListaPrecios)
+                .Dato("Entrega", $"{(CmbTipoEntrega.SelectedItem as ComboBoxItem)?.Content} · {entrega:dddd dd/MM/yyyy}")
+                .Dato("Productos", $"{_detalles.Count} producto(s), {_detalles.Sum(d => d.Cantidad)} unidades")
+                .Dato("Cobro", string.IsNullOrEmpty(cobro)
+                    ? (_clienteSeleccionado.FormaDePago == "CuentaCorriente" ? "Se suma a su cuenta corriente" : "Se cobra después")
+                    : $"Paga ahora: {cobro}")
+                .Lineas(_detalles.Select(d => $"{d.Cantidad} × {d.NombreProducto} — {d.PrecioUnitario:C} c/u = {d.Subtotal:C}" +
+                                              (d.EsPrecioMayorista ? " (mayorista)" : "")))
+                .Total($"Total: {_detalles.Sum(d => d.Subtotal):C}")
+                .Aviso(TxtAvisoStock.Visibility == Visibility.Visible ? TxtAvisoStock.Text.TrimStart('⚠', ' ') : null)
+                .Boton("✔ Registrar pedido");
+            if (!confirmacion.Pedir(this))
+                return;
+
             try
             {
                 using (var db = new AppDbContext())
                 {
-                    // Solo los clientes de contado pueden pagar en el momento (el combo no se ve para los demás)
-                    string cobrarCon = PanelCobro.Visibility == Visibility.Visible
-                        ? (CmbCobro.SelectedItem as ComboBoxItem)?.Tag as string
-                        : null;
+                    string cobrarCon = cobro;
 
                     var pedido = ServicioPedidos.Registrar(db,
                         _clienteSeleccionado.Id,
                         _vendedorActual.Id,
                         (string)(CmbTipoEntrega.SelectedItem as ComboBoxItem).Tag,
                         _detalles,
-                        string.IsNullOrEmpty(cobrarCon) ? null : cobrarCon);
+                        string.IsNullOrEmpty(cobrarCon) ? null : cobrarCon,
+                        DpFechaEntrega.SelectedDate ?? DateTime.Today);
 
                     MessageBox.Show($"Pedido registrado correctamente. N° de Pedido: {pedido.Id}" +
+                                    $"\nEntrega: {pedido.FechaEntrega:dddd dd/MM/yyyy}" +
                                     (string.IsNullOrEmpty(cobrarCon) ? "" : $"\nPago registrado: {pedido.Total:C} ({cobrarCon})."),
                         "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
                     LimpiarFormulario();
@@ -387,6 +429,7 @@ namespace Aplicacion_Distribuidora.Views
             TxtInfoCliente.Visibility = Visibility.Collapsed;
             MostrarTipoCliente(null);
             CmbTipoEntrega.SelectedItem = null;
+            DpFechaEntrega.SelectedDate = DateTime.Today;
             CmbProductos.SelectedItem = null;
             TxtCantidad.Text = "1";
             DgProductosPedido.ItemsSource = null;

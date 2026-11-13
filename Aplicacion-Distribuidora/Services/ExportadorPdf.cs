@@ -29,8 +29,35 @@ namespace Aplicacion_Distribuidora.Services
         public static bool EsImpresoraPdf(PrintQueue cola) =>
             string.Equals(cola.QueueDriver?.Name, ControladorPdf, StringComparison.OrdinalIgnoreCase);
 
+        // La impresora "Microsoft Print to PDF" de Windows (viene instalada en Windows 10 y 11); null si no está
+        public static PrintQueue ImpresoraPdf()
+        {
+            using var servidor = new LocalPrintServer();
+            return servidor.GetPrintQueues().FirstOrDefault(EsImpresoraPdf);
+        }
+
+        // "Descargar": guarda el documento como PDF en hoja A4, sin pasar por el cuadro de impresión de Windows
+        public static void Descargar(FlowDocument documento, string titulo, string ruta)
+        {
+            var cola = ImpresoraPdf() ?? throw new InvalidOperationException(
+                "No se encontró la impresora \"Microsoft Print to PDF\" de Windows, que se usa para generar el PDF. " +
+                "Se activa en Configuración → Bluetooth y dispositivos → Impresoras y escáneres → Agregar dispositivo.");
+
+            var ticket = cola.DefaultPrintTicket.Clone();
+            ticket.PageMediaSize = new PageMediaSize(PageMediaSizeName.ISOA4);
+            ticket.PageOrientation = PageOrientation.Portrait;
+
+            var paginas = ((IDocumentPaginatorSource)documento).DocumentPaginator;
+            Guardar(paginas, cola, ticket, titulo, ruta);
+        }
+
         public static void Guardar(DocumentPaginator paginas, PrintQueue cola, PrintTicket ticket, string titulo, string ruta)
         {
+            // Si el archivo está abierto en otro programa (por ejemplo, el lector de PDF), Windows no lo puede
+            // reemplazar y no avisa: se controla antes, para no dar por guardado un PDF que no se guardó
+            ControlarQueSePuedaEscribir(ruta);
+            var antes = File.Exists(ruta) ? File.GetLastWriteTimeUtc(ruta) : (DateTime?)null;
+
             byte[] xps = ArmarXps(paginas, ticket);
             byte[] ticketXml = ticket.GetXmlStream().ToArray();
 
@@ -58,6 +85,11 @@ namespace Aplicacion_Distribuidora.Services
                     throw new InvalidOperationException(
                         $"Windows no pudo generar el PDF (código 0x{estado.JobStatus:X8}). " +
                         "Si el archivo está abierto en otro programa, cerralo y volvé a intentar.");
+
+                // Y se comprueba que de verdad quedó un PDF nuevo en el archivo
+                if (!EsPdf(ruta) || (antes.HasValue && File.GetLastWriteTimeUtc(ruta) == antes.Value))
+                    throw new InvalidOperationException(
+                        "Windows no guardó el PDF. Si el archivo está abierto en otro programa, cerralo y volvé a intentar.");
             }
             catch
             {
@@ -66,6 +98,37 @@ namespace Aplicacion_Distribuidora.Services
                     File.Delete(ruta);
                 throw;
             }
+        }
+
+        private static void ControlarQueSePuedaEscribir(string ruta)
+        {
+            if (!File.Exists(ruta))
+                return;
+            try
+            {
+                using (new FileStream(ruta, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            }
+            catch (IOException)
+            {
+                throw new InvalidOperationException(
+                    $"No se puede guardar \"{Path.GetFileName(ruta)}\" porque está abierto en otro programa " +
+                    "(por ejemplo, el lector de PDF). Cerralo y volvé a intentar, o guardalo con otro nombre.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                throw new InvalidOperationException(
+                    $"No hay permiso para reemplazar \"{Path.GetFileName(ruta)}\". Guardalo en otra carpeta o con otro nombre.");
+            }
+        }
+
+        // Un PDF empieza con "%PDF"
+        private static bool EsPdf(string ruta)
+        {
+            if (!File.Exists(ruta))
+                return false;
+            var cabecera = new byte[4];
+            using var archivo = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return archivo.Read(cabecera, 0, 4) == 4 && System.Text.Encoding.ASCII.GetString(cabecera) == "%PDF";
         }
 
         private static byte[] ArmarXps(DocumentPaginator paginas, PrintTicket ticket)

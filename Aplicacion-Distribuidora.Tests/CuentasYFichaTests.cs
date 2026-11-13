@@ -1,4 +1,4 @@
-using Aplicacion_Distribuidora.Models;
+﻿using Aplicacion_Distribuidora.Models;
 using Aplicacion_Distribuidora.Services;
 using Xunit;
 
@@ -55,17 +55,17 @@ namespace Aplicacion_Distribuidora.Tests
             _bd.Limpiar();
         }
 
-        private static DatosVendedor Datos(string usuario = "juan.perez", string rol = Roles.Vendedor,
+        private static DatosVendedor Datos(string usuario = "juan.perez",
             string contrasena = "clave123", string repetida = null) => new DatosVendedor
         {
-            Nombre = "juan", Apellido = "pérez", DNI = "30111222", Usuario = usuario, Rol = rol,
+            Nombre = "juan", Apellido = "pérez", DNI = "30111222", Usuario = usuario,
             Contrasena = contrasena, ContrasenaRepetida = repetida ?? contrasena
         };
 
-        private Vendedor Crear(string usuario, string rol = Roles.Vendedor)
+        private Vendedor Crear(string usuario)
         {
             using var db = _bd.NuevoContexto();
-            return ServicioVendedores.Registrar(db, Datos(usuario, rol));
+            return ServicioVendedores.Registrar(db, Datos(usuario));
         }
 
         [Fact]
@@ -107,9 +107,9 @@ namespace Aplicacion_Distribuidora.Tests
             using var db = _bd.NuevoContexto();
             var errores = ServicioVendedores.Validar(db, new DatosVendedor
             {
-                Nombre = "", Apellido = "123", DNI = "12", Usuario = "juan.perez", Rol = "", Contrasena = "abc", ContrasenaRepetida = "abc"
+                Nombre = "", Apellido = "123", DNI = "12", Usuario = "juan.perez", Contrasena = "abc", ContrasenaRepetida = "abc"
             });
-            Assert.Equal(new[] { "Apellido", "Contrasena", "DNI", "Nombre", "Rol", "Usuario" }, errores.Keys.OrderBy(k => k));
+            Assert.Equal(new[] { "Apellido", "Contrasena", "DNI", "Nombre", "Usuario" }, errores.Keys.OrderBy(k => k));
             Assert.Contains("Ya hay una cuenta", errores["Usuario"]);
 
             Assert.Contains("Usuario", ServicioVendedores.Validar(db, Datos(usuario: "con espacio")).Keys);
@@ -131,7 +131,7 @@ namespace Aplicacion_Distribuidora.Tests
         [Fact]
         public void DarDeBaja_NoPuedeEntrarYSePuedeReactivar()
         {
-            var admin = Crear("admin1", Roles.Administrador);
+            var admin = Crear("admin1");
             var cuenta = Crear("juan.perez");
 
             using (var db = _bd.NuevoContexto())
@@ -152,33 +152,29 @@ namespace Aplicacion_Distribuidora.Tests
         [Fact]
         public void NoSePuedeDarDeBajaLaPropiaCuenta()
         {
-            var admin = Crear("admin1", Roles.Administrador);
-            Crear("admin2", Roles.Administrador);
+            var admin = Crear("admin1");
+            Crear("admin2");
 
             using var db = _bd.NuevoContexto();
             Assert.Contains("propia", Assert.Throws<InvalidOperationException>(
                 () => ServicioVendedores.DarDeBaja(db, admin.Id, admin.Id)).Message);
         }
 
-        // Siempre tiene que quedar un administrador activo
+        // Negocio familiar: no hay roles, toda cuenta nueva o modificada tiene acceso completo
         [Fact]
-        public void ElUnicoAdministrador_NoSePuedeBajarNiPasarAVendedor()
+        public void TodasLasCuentasSonAdministradoras()
         {
-            var admin = Crear("admin1", Roles.Administrador);
-            var vendedor = Crear("vendedor1");
-
+            var cuenta = Crear("juan.perez");
             using (var db = _bd.NuevoContexto())
             {
-                Assert.Contains("único administrador", Assert.Throws<InvalidOperationException>(
-                    () => ServicioVendedores.DarDeBaja(db, admin.Id, vendedor.Id)).Message);
-                Assert.Contains("único administrador", Assert.Throws<InvalidOperationException>(
-                    () => ServicioVendedores.Modificar(db, admin.Id, Datos("admin1", Roles.Vendedor, ""))).Message);
+                var vieja = db.Vendedores.Find(cuenta.Id);
+                vieja.Rol = Roles.Vendedor;   // como las de antes
+                db.SaveChanges();
+                ServicioVendedores.Modificar(db, cuenta.Id, Datos(contrasena: ""));
             }
 
-            // Con otro administrador, sí
-            Crear("admin2", Roles.Administrador);
-            using (var db = _bd.NuevoContexto())
-                ServicioVendedores.Modificar(db, admin.Id, Datos("admin1", Roles.Vendedor, ""));
+            using var verificar = _bd.NuevoContexto();
+            Assert.Equal(Roles.Administrador, verificar.Vendedores.Find(cuenta.Id).Rol);
         }
 
         [Fact]
@@ -198,13 +194,6 @@ namespace Aplicacion_Distribuidora.Tests
             Assert.NotNull(ServicioVendedores.Autenticar(verificar, "juan.perez", "nueva123"));
         }
 
-        [Fact]
-        public void SoloElAdministradorVeLaAdministracion()
-        {
-            Assert.True(new Vendedor { Rol = "Administrador" }.EsAdministrador);
-            Assert.False(new Vendedor { Rol = "Vendedor" }.EsAdministrador);
-            Assert.False(new Vendedor { Rol = "Admin" }.EsAdministrador);   // un rol mal escrito no ve nada de más
-        }
     }
 
     [Collection("BaseDeDatos")]

@@ -40,6 +40,36 @@
             </Setter>
         </Style>
 
+        <!-- Título de sección del menú que despliega / pliega sus módulos. Marcado = desplegado (flecha ▾) -->
+        <Style x:Key="TituloDesplegable" TargetType="ToggleButton">
+            <Setter Property="IsChecked" Value="True"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="ToolTip" Value="Mostrar u ocultar los módulos de esta sección"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Fondo" Background="Transparent" CornerRadius="4" Margin="10,8,10,2" Padding="15,4,12,4">
+                            <DockPanel>
+                                <TextBlock x:Name="Flecha" DockPanel.Dock="Right" Text="▾" Foreground="#8A867E" FontSize="12"
+                                           VerticalAlignment="Center"/>
+                                <ContentPresenter TextElement.Foreground="#8A867E" TextElement.FontSize="11"
+                                                  TextElement.FontWeight="Bold" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="Flecha" Property="Text" Value="▸"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fondo" Property="Background" Value="#2A2D31"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Estilo de los títulos de sección del menú -->
         <Style x:Key="TituloSeccion" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#8A867E"/>
@@ -55,78 +85,146 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="250"/>
+            <!-- Auto: el ancho lo da el menú, que se achica hasta 0 al ocultarlo -->
+            <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <!-- Barra superior -->
         <Grid Grid.Row="0" Grid.ColumnSpan="2" Background="#30343A">
-            <!-- Cuenta con la que se inició sesión -->
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <!-- Hamburguesa: muestra u oculta el menú lateral -->
+                <Button x:Name="BtnMenu" Width="40" Height="40" Margin="0,0,14,0" Cursor="Hand"
+                        ToolTip="Mostrar u ocultar el menú" Click="BtnMenu_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Fondo" Background="Transparent" CornerRadius="6">
+                                <Grid Width="22" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Rectangle Height="2.5" VerticalAlignment="Top" Fill="#CFCAC1" RadiusX="1" RadiusY="1"/>
+                                    <Rectangle Height="2.5" VerticalAlignment="Center" Fill="#CFCAC1" RadiusX="1" RadiusY="1"/>
+                                    <Rectangle Height="2.5" VerticalAlignment="Bottom" Fill="#CFCAC1" RadiusX="1" RadiusY="1"/>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Fondo" Property="Background" Value="#3B4047"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
                 <TextBlock Text="👤" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <TextBlock x:Name="TxtCuenta"
+                           Text="Administrador"
                            Foreground="#CFCAC1"
                            FontSize="16"
                            VerticalAlignment="Center"/>
             </StackPanel>
-
-            <!-- Opciones de la cuenta: cualquiera puede cambiar su contraseña y cerrar sesión -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0">
-                <Button x:Name="BtnMiContrasena" Content="🔑 Cambiar mi contraseña" Margin="0,0,10,0"
-                        Style="{StaticResource BotonFila}" Height="32" FontSize="13"
-                        Foreground="#8FB3A6" BorderBrush="#8FB3A6"
-                        Click="BtnMiContrasena_Click"/>
-                <Button x:Name="BtnCerrarSesion" Content="Cerrar sesión"
-                        Style="{StaticResource BotonFila}" Height="32" FontSize="13"
-                        Click="BtnCerrarSesion_Click"/>
-            </StackPanel>
         </Grid>
 
-        <!-- Menú lateral (siempre visible) -->
-        <ScrollViewer Grid.Row="1" Grid.Column="0"
+        <!-- Menú lateral: se oculta y se vuelve a mostrar con la hamburguesa (ancho animado) -->
+        <ScrollViewer x:Name="PanelMenu"
+                      Grid.Row="1" Grid.Column="0"
+                      Width="250"
                       Background="#1F2124"
+                      HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,10,0,10">
+            <StackPanel Margin="0,10,0,10" Width="250">
 
                 <Button x:Name="BtnInicio" Content="🏠 Inicio" Margin="0,5,0,0"
                         Style="{StaticResource BotonMenu}" Click="BtnInicio_Click"/>
 
-                <TextBlock Text="PEDIDOS" Style="{StaticResource TituloSeccion}"/>
-                <Button x:Name="BtnRegistrarPedido" Content="📋 Registrar pedido"
-                        Style="{StaticResource BotonMenu}" Click="BtnRegistrarPedido_Click"/>
-                <!-- Estado de pedidos también es el historial: con el filtro "Todos" muestra todos los pedidos -->
-                <Button x:Name="BtnEstadoPedido" Content="🔎 Estado e historial de pedidos"
-                        Style="{StaticResource BotonMenu}" Click="BtnEstadoPedido_Click"/>
-
-                <TextBlock Text="CLIENTES" Style="{StaticResource TituloSeccion}"/>
-                <Button x:Name="BtnClientes" Content="👤 Registrar cliente"
-                        Style="{StaticResource BotonMenu}" Click="BtnClientes_Click"/>
-                <!-- Lista de todos los clientes (con el filtro "Cuenta corriente" se ven solo esas cuentas) -->
-                <Button x:Name="BtnListaClientes" Content="👥 Clientes"
-                        Style="{StaticResource BotonMenu}" Click="BtnListaClientes_Click"/>
-
-                <TextBlock Text="STOCK" Style="{StaticResource TituloSeccion}"/>
-                <Button x:Name="BtnRegistrarProducto" Content="📦 Registrar productos"
-                        Style="{StaticResource BotonMenu}" Click="BtnRegistrarProducto_Click"/>
-                <Button x:Name="BtnStock" Content="📊 Stock"
-                        Style="{StaticResource BotonMenu}" Click="BtnStock_Click"/>
-
-                <TextBlock Text="PAGOS" Style="{StaticResource TituloSeccion}"/>
-                <Button x:Name="BtnRegistrarPago" Content="💰 Registrar pago"
-                        Style="{StaticResource BotonMenu}" Click="BtnRegistrarPago_Click"/>
-                <Button x:Name="BtnCaja" Content="💵 Caja del día"
-                        Style="{StaticResource BotonMenu}" Click="BtnCaja_Click"/>
-
-                <!-- Solo para administradores -->
-                <StackPanel x:Name="SeccionAdministracion">
-                    <TextBlock Text="ADMINISTRACIÓN" Style="{StaticResource TituloSeccion}"/>
-                    <Button x:Name="BtnReportes" Content="📈 Reportes"
-                            Style="{StaticResource BotonMenu}" Click="BtnReportes_Click"/>
-                    <Button x:Name="BtnUsuarios" Content="🔐 Usuarios"
-                            Style="{StaticResource BotonMenu}" Click="BtnUsuarios_Click"/>
-                    <Button x:Name="BtnCopias" Content="💾 Copias de seguridad"
-                            Style="{StaticResource BotonMenu}" Click="BtnCopias_Click"/>
+                <ToggleButton x:Name="TituloPedidos" Content="PEDIDOS" Tag="GrupoPedidos" Style="{StaticResource TituloDesplegable}"
+                              Click="TituloSeccion_Click"/>
+                <StackPanel x:Name="GrupoPedidos">
+                    <StackPanel.LayoutTransform>
+                        <ScaleTransform ScaleY="1"/>
+                    </StackPanel.LayoutTransform>
+                    <Button x:Name="BtnRegistrarPedido" Content="📋 Registrar pedido"
+                            Style="{StaticResource BotonMenu}" Click="BtnRegistrarPedido_Click"/>
+                    <!-- Agregar o quitar productos de un pedido que todavía no salió -->
+                    <Button x:Name="BtnModificarPedido" Content="✏️ Modificar pedido"
+                            Style="{StaticResource BotonMenu}" Click="BtnModificarPedido_Click"/>
+                    <!-- Estado de pedidos también es el historial: con el filtro "Todos" muestra todos los pedidos -->
+                    <Button x:Name="BtnEstadoPedido" Content="🔎 Estado e historial de pedidos"
+                            Style="{StaticResource BotonMenu}" Click="BtnEstadoPedido_Click"/>
                 </StackPanel>
+
+                <ToggleButton x:Name="TituloClientes" Content="CLIENTES" Tag="GrupoClientes" Style="{StaticResource TituloDesplegable}"
+                              Click="TituloSeccion_Click"/>
+                <StackPanel x:Name="GrupoClientes">
+                    <StackPanel.LayoutTransform>
+                        <ScaleTransform ScaleY="1"/>
+                    </StackPanel.LayoutTransform>
+                    <Button x:Name="BtnClientes" Content="👤 Registrar cliente"
+                            Style="{StaticResource BotonMenu}" Click="BtnClientes_Click"/>
+                    <!-- Lista de todos los clientes (con el filtro "Cuenta corriente" se ven solo esas cuentas) -->
+                    <Button x:Name="BtnListaClientes" Content="👥 Clientes"
+                            Style="{StaticResource BotonMenu}" Click="BtnListaClientes_Click"/>
+                </StackPanel>
+
+                <ToggleButton x:Name="TituloStock" Content="STOCK" Tag="GrupoStock" Style="{StaticResource TituloDesplegable}"
+                              Click="TituloSeccion_Click"/>
+                <StackPanel x:Name="GrupoStock">
+                    <StackPanel.LayoutTransform>
+                        <ScaleTransform ScaleY="1"/>
+                    </StackPanel.LayoutTransform>
+                    <!-- Compra de mercadería: suma stock y actualiza costos -->
+                    <Button x:Name="BtnRegistrarProducto" Content="📦 Registrar compra"
+                            Style="{StaticResource BotonMenu}" Click="BtnRegistrarProducto_Click"/>
+                    <Button x:Name="BtnStock" Content="📊 Stock"
+                            Style="{StaticResource BotonMenu}" Click="BtnStock_Click"/>
+                    <!-- Historial: ventas, ingresos, ajustes, modificaciones y cancelaciones -->
+                    <Button x:Name="BtnMovimientos" Content="📜 Movimientos de stock"
+                            Style="{StaticResource BotonMenu}" Click="BtnMovimientos_Click"/>
+                </StackPanel>
+
+                <ToggleButton x:Name="TituloCompras" Content="COMPRAS" Tag="GrupoCompras" Style="{StaticResource TituloDesplegable}"
+                              Click="TituloSeccion_Click"/>
+                <StackPanel x:Name="GrupoCompras">
+                    <StackPanel.LayoutTransform>
+                        <ScaleTransform ScaleY="1"/>
+                    </StackPanel.LayoutTransform>
+                    <Button x:Name="BtnProveedores" Content="🏭 Proveedores"
+                            Style="{StaticResource BotonMenu}" Click="BtnProveedores_Click"/>
+                    <Button x:Name="BtnCompras" Content="🧾 Historial de compras"
+                            Style="{StaticResource BotonMenu}" Click="BtnCompras_Click"/>
+                </StackPanel>
+
+                <ToggleButton x:Name="TituloPagos" Content="PAGOS" Tag="GrupoPagos" Style="{StaticResource TituloDesplegable}"
+                              Click="TituloSeccion_Click"/>
+                <StackPanel x:Name="GrupoPagos">
+                    <StackPanel.LayoutTransform>
+                        <ScaleTransform ScaleY="1"/>
+                    </StackPanel.LayoutTransform>
+                    <Button x:Name="BtnRegistrarPago" Content="💰 Registrar pago"
+                            Style="{StaticResource BotonMenu}" Click="BtnRegistrarPago_Click"/>
+                    <Button x:Name="BtnCaja" Content="💵 Caja del día"
+                            Style="{StaticResource BotonMenu}" Click="BtnCaja_Click"/>
+                </StackPanel>
+
+                <StackPanel x:Name="SeccionAdministracion">
+                    <ToggleButton x:Name="TituloAdministracion" Content="ADMINISTRACIÓN" Tag="GrupoAdministracion" Style="{StaticResource TituloDesplegable}"
+                                  Click="TituloSeccion_Click"/>
+                    <StackPanel x:Name="GrupoAdministracion">
+                        <StackPanel.LayoutTransform>
+                            <ScaleTransform ScaleY="1"/>
+                        </StackPanel.LayoutTransform>
+                        <Button x:Name="BtnReportes" Content="📈 Reportes"
+                                Style="{StaticResource BotonMenu}" Click="BtnReportes_Click"/>
+                        <Button x:Name="BtnGanancias" Content="💹 Ganancias"
+                                Style="{StaticResource BotonMenu}" Click="BtnGanancias_Click"/>
+                        <Button x:Name="BtnUsuarios" Content="🔐 Usuarios"
+                                Style="{StaticResource BotonMenu}" Click="BtnUsuarios_Click"/>
+                        <Button x:Name="BtnCopias" Content="💾 Copias de seguridad"
+                                Style="{StaticResource BotonMenu}" Click="BtnCopias_Click"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Al final del menú: volver al inicio de sesión (por ejemplo, para que entre otra persona) -->
+                <Border Height="1" Background="#30343A" Margin="20,14,20,8"/>
+                <Button x:Name="BtnCerrarSesion" Content="🚪 Cerrar sesión"
+                        Style="{StaticResource BotonMenu}" Click="BtnCerrarSesion_Click"/>
 
             </StackPanel>
         </ScrollViewer>

@@ -36,6 +36,11 @@ namespace Aplicacion_Distribuidora.Models
         public int? VendedorId { get; set; }
         public Vendedor? Vendedor { get; set; }
 
+        // Pago al proveedor: el gasto "Pago a proveedor" de la Caja con que se pagó (efectivo o transferencia).
+        // Vacío: quedó debiendo. Si ese gasto se borra en Caja, la compra vuelve a quedar sin pagar.
+        public int? GastoId { get; set; }
+        public Gasto? Pago { get; set; }
+
         public ICollection<DetalleCompra> Detalles { get; set; }
     }
 

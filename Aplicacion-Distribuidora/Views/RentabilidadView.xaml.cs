@@ -91,13 +91,10 @@ namespace Aplicacion_Distribuidora.Views
             TxtCosto.Text = $"{r.Costo:C}";
             TxtGanancia.Text = $"{r.Ganancia:C}";
             TxtMargen.Text = r.Margen.HasValue ? $"{r.Margen:0.#} % de lo vendido" : "";
-            TxtGastos.Text = categoria == null ? $"{r.Gastos:C}" : "-";
-            TxtGastosNota.Text = categoria == null
-                ? "Sin pagos a proveedores ni retiros del dueño"
-                : "Con una categoría elegida no se restan gastos";
-            TxtResultado.Text = categoria == null ? $"{r.Resultado:C}" : "-";
-            TxtResultado.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
-                categoria != null ? "#A9A59D" : r.Resultado >= 0 ? "#A8C08A" : "#CC8B7E"));
+            TxtProveedores.Text = categoria == null ? $"{r.PagadoProveedores:C}" : "-";
+            TxtProveedoresNota.Text = categoria == null
+                ? "Plata que salió para comprar mercadería (no se resta: ya está en el costo de lo vendido)"
+                : "Son del negocio entero: con una categoría elegida no se muestran";
 
             TxtAvisoCosto.Text = r.ProductosSinCosto == 0 ? ""
                 : $"⚠ {r.ProductosSinCosto} producto(s) se vendieron sin costo cargado (en amarillo): su ganancia aparece más alta " +

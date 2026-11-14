@@ -37,8 +37,23 @@ namespace Aplicacion_Distribuidora.Services
                 MayoresDeudores = deudores.Take(FilasPorLista).ToList()
             };
             ContarPedidos(db, hoy, resumen);
+
+            var cajaHoy = CajaDelDia.Armar(db, hoy);
+            resumen.EfectivoHoy = cajaHoy.Neto("Efectivo");
+            resumen.TransferenciaHoy = cajaHoy.Neto("Transferencia");
+            Proveedores(db, hoy, resumen);
+
             resumen.Tareas = TareasPendientes(db, resumen);
             return resumen;
+        }
+
+        // Lo que se les debe a los proveedores (compras que quedaron debiendo) y lo que se les pagó en el mes
+        public static void Proveedores(AppDbContext db, DateTime hoy, ResumenInicio resumen)
+        {
+            var sinPagar = db.Compras.Where(ServicioProveedores.SinPagar);
+            resumen.ComprasSinPagar = sinPagar.Count();
+            resumen.DeudaProveedores = sinPagar.Sum(c => (decimal?)c.Total) ?? 0;
+            resumen.PagadoProveedoresMes = ServicioCaja.PagosAProveedores(db, new DateTime(hoy.Year, hoy.Month, 1), hoy);
         }
 
         // Cantidades de pedidos por estado para las tarjetas
@@ -104,6 +119,7 @@ namespace Aplicacion_Distribuidora.Services
                 new TareaPendiente { Nombre = "Pedidos en distribución", Cantidad = resumen.EntregasPendientes },
                 new TareaPendiente { Nombre = "Pedidos sin pagar", Cantidad = ServicioPagos.PendientesDePago(db).Count() },
                 new TareaPendiente { Nombre = "Clientes con deuda", Cantidad = resumen.ClientesConDeuda },
+                new TareaPendiente { Nombre = "Compras sin pagar a proveedores", Cantidad = resumen.ComprasSinPagar },
                 new TareaPendiente { Nombre = "Productos con stock bajo", Cantidad = resumen.ProductosStockBajo }
             };
 

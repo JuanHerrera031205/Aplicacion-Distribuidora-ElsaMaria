@@ -78,7 +78,7 @@ namespace Aplicacion_Distribuidora.Views
             TxtAvisoStock.Visibility = partes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        // Se terminó de editar el mínimo de un producto (doble clic en la columna Mínimo)
+        // Se terminó de editar el mínimo de un producto (clic en la columna Mínimo)
         private void DgProductos_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
         {
             if (e.EditAction != DataGridEditAction.Commit || e.Column != ColumnaMinimo

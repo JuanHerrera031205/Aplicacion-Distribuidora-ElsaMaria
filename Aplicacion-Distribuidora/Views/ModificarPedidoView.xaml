@@ -188,7 +188,7 @@
                                 </Grid>
 
                                 <Expander Style="{StaticResource Ayuda}" Margin="0,10,0,5">
-                                    <TextBlock TextWrapping="Wrap" Text="Para cambiar una cantidad, hacé doble clic en la columna Cantidad. Los productos que ya tenía conservan el precio al que se vendieron; los que agregues se cobran al precio de hoy."/>
+                                    <TextBlock TextWrapping="Wrap" Text="Para cambiar una cantidad, hacé clic en la columna Cantidad, escribí el número y presioná Enter. Los productos que ya tenía conservan el precio al que se vendieron; los que agregues se cobran al precio de hoy."/>
                                 </Expander>
                                 <DataGrid x:Name="DgLineas"
                                           Height="220"
@@ -202,10 +202,12 @@
                                           IsReadOnly="False"
                                           CanUserAddRows="False"
                                           CanUserDeleteRows="False"
+                                          vistas:EdicionCelda.UnClic="True"
                                           CellEditEnding="DgLineas_CellEditEnding">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Producto" Binding="{Binding NombreProducto}" Width="*" MinWidth="160" IsReadOnly="True"/>
-                                        <DataGridTextColumn x:Name="ColumnaCantidad" Header="Cantidad ✎" Binding="{Binding Cantidad, Mode=OneWay}" Width="90"/>
+                                        <DataGridTextColumn x:Name="ColumnaCantidad" Header="Cantidad ✎" Binding="{Binding Cantidad, UpdateSourceTrigger=Explicit}" Width="90"
+                                                            EditingElementStyle="{StaticResource EdicionCelda}"/>
                                         <DataGridTextColumn Header="Precio Unit." Binding="{Binding PrecioUnitario, StringFormat=\{0:C\}}" Width="100" IsReadOnly="True"/>
                                         <DataGridTextColumn Header="Subtotal" Binding="{Binding Subtotal, StringFormat=\{0:C\}}" Width="100" IsReadOnly="True"/>
                                         <DataGridTemplateColumn Width="Auto">

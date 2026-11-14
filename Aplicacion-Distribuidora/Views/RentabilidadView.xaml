@@ -15,7 +15,8 @@
         </Style>
     </UserControl.Resources>
 
-    <!-- Ganancia de lo vendido: precio de venta menos el costo de cada producto, y lo que queda después de los gastos -->
+    <!-- Ganancia de lo vendido: precio de venta menos el costo de cada producto. Lo pagado a proveedores se muestra
+         aparte (no se resta), y los gastos de la Caja (luz, internet...) no se cuentan. -->
     <Grid Background="#25282C" Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -67,8 +68,6 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Border Grid.Column="0" Style="{StaticResource Tarjeta}">
                 <StackPanel>
@@ -84,23 +83,17 @@
             </Border>
             <Border Grid.Column="4" Style="{StaticResource Tarjeta}">
                 <StackPanel>
-                    <TextBlock Text="Ganancia bruta" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock Text="Ganancia" Style="{StaticResource Etiqueta}"/>
                     <TextBlock x:Name="TxtGanancia" Style="{StaticResource Numero}" Foreground="#A8C08A"/>
                     <TextBlock x:Name="TxtMargen" Style="{StaticResource Etiqueta}"/>
                 </StackPanel>
             </Border>
+            <!-- Informativa: lo pagado a proveedores en el período (no se resta de la ganancia) -->
             <Border Grid.Column="6" Style="{StaticResource Tarjeta}">
                 <StackPanel>
-                    <TextBlock Text="Gastos del negocio" Style="{StaticResource Etiqueta}"/>
-                    <TextBlock x:Name="TxtGastos" Style="{StaticResource Numero}" Foreground="#CC8B7E"/>
-                    <TextBlock x:Name="TxtGastosNota" Style="{StaticResource Etiqueta}" FontSize="11" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
-            <Border Grid.Column="8" Style="{StaticResource Tarjeta}">
-                <StackPanel>
-                    <TextBlock Text="Resultado" Style="{StaticResource Etiqueta}"/>
-                    <TextBlock x:Name="TxtResultado" Style="{StaticResource Numero}"/>
-                    <TextBlock Text="Ganancia bruta − gastos" Style="{StaticResource Etiqueta}" FontSize="11"/>
+                    <TextBlock Text="Pagado a proveedores" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtProveedores" Style="{StaticResource Numero}" Foreground="#D9C27E"/>
+                    <TextBlock x:Name="TxtProveedoresNota" Style="{StaticResource Etiqueta}" FontSize="11" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
         </Grid>

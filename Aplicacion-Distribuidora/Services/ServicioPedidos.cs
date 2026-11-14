@@ -138,7 +138,8 @@ namespace Aplicacion_Distribuidora.Services
                 });
             }
 
-            using var transaccion = db.Database.BeginTransaction();
+            // Si ya hay una transacción abierta (venta anónima: se acaba de crear el cliente), se usa esa
+            using var transaccion = db.Database.CurrentTransaction == null ? db.Database.BeginTransaction() : null;
 
             db.Pedidos.Add(pedido);
             if (!string.IsNullOrEmpty(cobrarCon))
@@ -146,8 +147,27 @@ namespace Aplicacion_Distribuidora.Services
             db.SaveChanges();
 
             ServicioPagos.RecalcularSaldo(db, cliente);
-            transaccion.Commit();
+            transaccion?.Commit();
 
+            return pedido;
+        }
+
+        // Venta a alguien que no está registrado: se le crea un cliente anónimo con su código y se registra
+        // el pedido a su nombre. Paga en el momento (efectivo o transferencia): no se le puede fiar.
+        // Si algo falla (stock, precios), no queda guardado ni el cliente ni el pedido.
+        public static Pedido RegistrarAnonimo(AppDbContext db, int vendedorId, string tipoEntrega,
+            List<DetallePedidoTemp> detalles, string cobrarCon, DateTime? fechaEntrega = null)
+        {
+            if (cobrarCon != "Efectivo" && cobrarCon != "Transferencia")
+                throw new InvalidOperationException(
+                    "Un cliente no registrado paga en el momento: elegí si paga en efectivo o por transferencia.");
+            if (detalles == null || detalles.Count == 0)
+                throw new InvalidOperationException("Agregá al menos un producto al pedido.");
+
+            using var transaccion = db.Database.BeginTransaction();
+            var cliente = ServicioClientes.CrearAnonimo(db);
+            var pedido = Registrar(db, cliente.Id, vendedorId, tipoEntrega, detalles, cobrarCon, fechaEntrega);
+            transaccion.Commit();
             return pedido;
         }
 

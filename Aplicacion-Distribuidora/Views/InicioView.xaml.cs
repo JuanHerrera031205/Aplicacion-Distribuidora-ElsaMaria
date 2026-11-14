@@ -34,6 +34,7 @@ namespace Aplicacion_Distribuidora.Views
         public event EventHandler VerStockBajoClick;
         public event EventHandler VerClientesConDeudaClick;
         public event EventHandler CopiasSeguridadClick;
+        public event EventHandler VerVentasClick;
 
         public InicioView(Vendedor vendedor)
         {
@@ -86,6 +87,12 @@ namespace Aplicacion_Distribuidora.Views
             // Tarjetas
             TxtVentasHoy.Text = $"{resumen.VentasHoy:C}";
             MostrarVariacion(resumen.VentasHoy, resumen.VentasAyer);
+            TxtVentasMetodos.Text = $"Efectivo {resumen.EfectivoHoy:C} · transf. {resumen.TransferenciaHoy:C}";
+            TxtDeudaProveedores.Text = $"{resumen.DeudaProveedores:C}";
+            TxtComprasSinPagar.Text = resumen.ComprasSinPagar == 0
+                ? "Todas las compras pagadas"
+                : $"{resumen.ComprasSinPagar} compra(s) sin pagar";
+            TxtPagadoProveedores.Text = $"Pagado este mes: {resumen.PagadoProveedoresMes:C}";
             TxtPedidosPendientes.Text = resumen.PedidosPendientes.ToString();
             TxtPedidosPendientesDetalle.Text =
                 $"{resumen.PedidosPorPreparar} por preparar, {resumen.PedidosEnPreparacion} en preparación · {resumen.PedidosNuevosHoy} nuevo(s) hoy";
@@ -213,5 +220,6 @@ namespace Aplicacion_Distribuidora.Views
         private void BtnVerStockBajo_Click(object sender, RoutedEventArgs e) => VerStockBajoClick?.Invoke(this, EventArgs.Empty);
         private void BtnVerClientesConDeuda_Click(object sender, RoutedEventArgs e) => VerClientesConDeudaClick?.Invoke(this, EventArgs.Empty);
         private void BtnCopiasSeguridad_Click(object sender, RoutedEventArgs e) => CopiasSeguridadClick?.Invoke(this, EventArgs.Empty);
+        private void BtnVerVentas_Click(object sender, RoutedEventArgs e) => VerVentasClick?.Invoke(this, EventArgs.Empty);
     }
 }

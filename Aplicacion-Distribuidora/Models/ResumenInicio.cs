@@ -11,6 +11,11 @@ namespace Aplicacion_Distribuidora.Models
         // Tarjetas
         public decimal VentasHoy { get; set; }
         public decimal VentasAyer { get; set; }
+        public decimal EfectivoHoy { get; set; }          // lo de hoy, separado por método (como Registro de ventas)
+        public decimal TransferenciaHoy { get; set; }
+        public int ComprasSinPagar { get; set; }         // compras que quedaron debiendo al proveedor
+        public decimal DeudaProveedores { get; set; }
+        public decimal PagadoProveedoresMes { get; set; } // lo pagado a proveedores este mes (como Ganancias)
         public int PedidosPorPreparar { get; set; }      // Registrado
         public int PedidosEnPreparacion { get; set; }
         public int PedidosNuevosHoy { get; set; }

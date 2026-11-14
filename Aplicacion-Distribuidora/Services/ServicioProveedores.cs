@@ -76,6 +76,10 @@ namespace Aplicacion_Distribuidora.Services
             db.SaveChanges();
         }
 
+        // Compras que quedaron debiendo al proveedor (una compra sin costos cargados no tiene nada que pagar)
+        public static readonly System.Linq.Expressions.Expression<Func<Compra, bool>> SinPagar =
+            c => c.GastoId == null && c.Total > 0;
+
         public static bool TieneCompras(AppDbContext db, int proveedorId) =>
             db.Compras.Any(c => c.ProveedorId == proveedorId);
 
@@ -131,7 +135,9 @@ namespace Aplicacion_Distribuidora.Services
                     Total = c.Total,
                     Productos = c.Detalles.Count,
                     Unidades = c.Detalles.Sum(d => d.Cantidad),
-                    Usuario = c.Vendedor != null ? c.Vendedor.Usuario : null
+                    Usuario = c.Vendedor != null ? c.Vendedor.Usuario : null,
+                    MetodoPago = c.Pago != null ? c.Pago.MetodoPago : null,
+                    FechaPago = c.Pago != null ? c.Pago.Fecha : null
                 })
                 .ToList();
         }
@@ -154,7 +160,14 @@ namespace Aplicacion_Distribuidora.Services
         public int Unidades { get; set; }
         public string Usuario { get; set; }
 
+        // Cómo se le pagó al proveedor (null: quedó debiendo)
+        public string MetodoPago { get; set; }
+        public DateTime? FechaPago { get; set; }
+
+        // Sin costos cargados (total $0) no hay nada que pagar: no cuenta como deuda
+        public bool Pagada => MetodoPago != null || Total <= 0;
         public string ProveedorTexto => Proveedor ?? "Sin proveedor";
         public string ComprobanteTexto => Comprobante ?? "-";
+        public string PagoTexto => MetodoPago ?? (Total <= 0 ? "-" : "Debe");
     }
 }

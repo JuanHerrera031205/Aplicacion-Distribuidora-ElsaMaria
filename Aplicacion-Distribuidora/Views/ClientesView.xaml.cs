@@ -38,8 +38,10 @@ namespace Aplicacion_Distribuidora.Views
                 {
                     var deudas = ServicioPagos.DeudaPorCliente(db);
 
-                    // Se leen también los dados de baja: se muestran solo si se marca "Mostrar dados de baja"
+                    // Se leen también los dados de baja: se muestran solo si se marca "Mostrar dados de baja".
+                    // Los compradores anónimos no: sus ventas se ven en "Registro de ventas".
                     _clientes = db.Clientes
+                        .Where(c => !c.Anonimo)
                         .OrderBy(c => c.Nombre)
                         .ThenBy(c => c.Apellido)
                         .ToList()

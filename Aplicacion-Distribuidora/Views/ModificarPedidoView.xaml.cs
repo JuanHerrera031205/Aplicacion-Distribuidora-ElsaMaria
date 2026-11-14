@@ -53,8 +53,12 @@ namespace Aplicacion_Distribuidora.Views
 
             if (!_pedidos.Any(p => p.Id == _pedido.Id))
             {
-                MessageBox.Show($"El pedido N° {_pedido.Id} ya no se puede modificar (cambió de estado o se canceló).",
-                    "Modificar pedido", MessageBoxButton.OK, MessageBoxImage.Information);
+                // Solo se avisa si se pierden cambios sin guardar; si el pedido solo había quedado abierto
+                // de una visita anterior, se cierra sin molestar
+                if (HayCambios())
+                    MessageBox.Show($"El pedido N° {_pedido.Id} ya no se puede modificar (cambió de estado o se canceló). " +
+                                    "Los cambios sin guardar se descartaron.",
+                        "Modificar pedido", MessageBoxButton.OK, MessageBoxImage.Information);
                 OcultarEdicion();
                 return;
             }

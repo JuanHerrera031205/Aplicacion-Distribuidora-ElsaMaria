@@ -65,6 +65,16 @@
                                   IsReadOnly="True"
                                   SelectionMode="Single"
                                   SelectionChanged="DgCompras_SelectionChanged">
+                            <!-- Compras que quedaron debiendo al proveedor, en amarillo -->
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Pagada}" Value="False">
+                                            <Setter Property="Foreground" Value="#D9C27E"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="N°" Binding="{Binding Id}" Width="55"/>
                                 <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="120"/>
@@ -72,6 +82,7 @@
                                 <DataGridTextColumn Header="Comprobante" Binding="{Binding ComprobanteTexto}" Width="105"/>
                                 <DataGridTextColumn Header="Unidades" Binding="{Binding Unidades}" Width="75"/>
                                 <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=\{0:C\}}" Width="105"/>
+                                <DataGridTextColumn Header="Pago" Binding="{Binding PagoTexto}" Width="105"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock x:Name="TxtListaVacia" Text="No hay compras con estos filtros."
@@ -111,8 +122,27 @@
                                 <DataGridTextColumn Header="Subtotal" Binding="{Binding Subtotal, StringFormat=\{0:C\}}" Width="95"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBlock x:Name="TxtTotal" Grid.Row="2" Foreground="#A8C08A" FontSize="18" FontWeight="Bold"
-                                   HorizontalAlignment="Right" Margin="0,10,0,0"/>
+                        <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                            <TextBlock x:Name="TxtTotal" Foreground="#A8C08A" FontSize="18" FontWeight="Bold"
+                                       HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="TxtPago" FontSize="13" TextWrapping="Wrap" HorizontalAlignment="Right"
+                                       Margin="0,4,0,0"/>
+
+                            <!-- Compra que quedó debiendo: se paga acá y sale de la Caja de hoy -->
+                            <Grid x:Name="PanelPagar" Margin="0,10,0,0" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="CmbPagoCon" Grid.Column="0" Height="40" FontSize="14">
+                                    <ComboBoxItem Content="Pagar en efectivo" Tag="Efectivo" IsSelected="True"/>
+                                    <ComboBoxItem Content="Pagar por transferencia" Tag="Transferencia"/>
+                                </ComboBox>
+                                <Button Grid.Column="2" Content="💵 Pagar compra" Style="{StaticResource BotonPrincipal}"
+                                        Width="140" Click="BtnPagar_Click"/>
+                            </Grid>
+                        </StackPanel>
                     </Grid>
                 </Grid>
             </Border>

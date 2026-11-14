@@ -2,7 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Resumen del negocio: tarjetas, pedidos, entregas, ventas de la semana, stock bajo y deudas -->
+    <!-- Resumen del negocio: tarjetas, pedidos, entregas, ventas de la semana, stock bajo, deudas de clientes
+         y deuda con proveedores -->
     <UserControl.Resources>
         <!-- Tarjetas (iguales a las de Caja del día) -->
         <Style x:Key="TituloTotal" TargetType="TextBlock">
@@ -137,6 +138,7 @@
                             <TextBlock Text="Ventas del día" Style="{StaticResource TituloTotal}"/>
                             <TextBlock x:Name="TxtVentasHoy" Style="{StaticResource Total}" Foreground="#8FB3A6"/>
                             <TextBlock x:Name="TxtVariacionVentas" Style="{StaticResource Detalle}"/>
+                            <TextBlock x:Name="TxtVentasMetodos" Style="{StaticResource Detalle}"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Tarjeta}" Margin="0,0,10,0">
@@ -165,6 +167,15 @@
                             <TextBlock Text="Stock bajo" Style="{StaticResource TituloTotal}"/>
                             <TextBlock x:Name="TxtStockBajo" Style="{StaticResource Total}" Foreground="#D6A274"/>
                             <TextBlock x:Name="TxtSinStock" Style="{StaticResource Detalle}"/>
+                        </StackPanel>
+                    </Border>
+                    <!-- Compras que quedaron debiendo al proveedor, y lo pagado en el mes (como Ganancias) -->
+                    <Border Style="{StaticResource Tarjeta}" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="Deuda con proveedores" Style="{StaticResource TituloTotal}"/>
+                            <TextBlock x:Name="TxtDeudaProveedores" Style="{StaticResource Total}" Foreground="#D9C27E"/>
+                            <TextBlock x:Name="TxtComprasSinPagar" Style="{StaticResource Detalle}"/>
+                            <TextBlock x:Name="TxtPagadoProveedores" Style="{StaticResource Detalle}"/>
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -287,6 +298,8 @@
                                 <Button Content="📦 Productos" ToolTip="Registrar compra de mercadería" Style="{StaticResource AccionRapida}" Click="BtnRegistrarProductos_Click"/>
                                 <Button x:Name="BtnVerReportes" Content="📈 Reportes" ToolTip="Ver reportes" Style="{StaticResource AccionRapida}"
                                         Click="BtnVerReportes_Click"/>
+                                <Button Content="🛒 Ventas" ToolTip="Registro de ventas (efectivo, transferencia y stock vendido)"
+                                        Style="{StaticResource AccionRapida}" Click="BtnVerVentas_Click"/>
                             </UniformGrid>
                         </StackPanel>
                     </Border>

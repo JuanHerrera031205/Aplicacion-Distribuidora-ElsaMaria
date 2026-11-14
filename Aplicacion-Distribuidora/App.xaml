@@ -833,6 +833,19 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Campo con el que se edita una celda (Cantidad, Mínimo): oscuro como el resto, no blanco de Windows -->
+        <Style x:Key="EdicionCelda" TargetType="TextBox">
+            <Setter Property="Background" Value="#25282C"/>
+            <Setter Property="Foreground" Value="#E6E1D8"/>
+            <Setter Property="CaretBrush" Value="#E6E1D8"/>
+            <Setter Property="SelectionBrush" Value="#8FB3A6"/>
+            <Setter Property="BorderBrush" Value="#8FB3A6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="3,1"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
         <!-- Barras de desplazamiento: oscuras (las de Windows son gris claro), con la parte que se
              arrastra bien visible y en verde al pasar el mouse o arrastrar -->
         <Style x:Key="PulgarBarra" TargetType="Thumb">

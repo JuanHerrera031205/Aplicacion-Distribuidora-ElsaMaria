@@ -249,9 +249,14 @@ namespace Aplicacion_Distribuidora.Views
             }
 
             var elegido = CmbProveedor.SelectedItem as Proveedor;
+            string pagoCon = (CmbPagoProveedor.SelectedItem as ComboBoxItem)?.Tag as string;
+            if (string.IsNullOrEmpty(pagoCon)) pagoCon = null;
             var confirmacion = new Confirmacion("Registrar compra")
                 .Dato("Proveedor", elegido?.Nombre ?? SinProveedor.Nombre)
                 .Dato("Comprobante", TxtComprobante.Text.Trim())
+                .Dato("Pago al proveedor", pagoCon == null
+                    ? "Queda debiendo (se paga después en Historial de compras)"
+                    : $"{pagoCon}: sale de la caja de hoy")
                 .Dato("Productos", $"{_ingreso.Count} producto(s), {_ingreso.Sum(i => i.Cantidad)} unidades " +
                                    $"({_ingreso.Count(i => i.CodigoExistente == null)} nuevo(s))")
                 .Lineas(_ingreso.Select(i => $"{i.Cantidad} × {i.Nombre} - {i.Marca} — costo {i.Costo:C} = {i.Subtotal:C} · venta {i.Precio:C}"))
@@ -268,10 +273,12 @@ namespace Aplicacion_Distribuidora.Views
                     var proveedor = CmbProveedor.SelectedItem as Proveedor;
                     int? proveedorId = proveedor == null || proveedor.Id == 0 ? null : proveedor.Id;
                     var guardados = ServicioProductos.RegistrarIngreso(db, _ingreso, _vendedorActual?.Id,
-                        proveedorId, TxtComprobante.Text);
+                        proveedorId, TxtComprobante.Text, pagoCon);
 
                     var lineas = guardados.Select(p => $"  {p.Codigo}  {p.NombreCompleto} — stock: {p.Stock}");
-                    MessageBox.Show("Compra guardada correctamente.\n\n" + string.Join("\n", lineas),
+                    MessageBox.Show("Compra guardada correctamente.\n" +
+                                    (pagoCon == null ? "Quedó debiendo al proveedor.\n\n" : $"Pago al proveedor registrado en la caja ({pagoCon.ToLower()}).\n\n") +
+                                    string.Join("\n", lineas),
                         "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
 

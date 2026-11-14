@@ -1,0 +1,218 @@
+<UserControl x:Class="Aplicacion_Distribuidora.Views.VentasView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <Style x:Key="Etiqueta" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A9A59D"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="Numero" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#E6E1D8"/>
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Registro de todas las ventas, de clientes registrados y no registrados (anónimos, con su código):
+         cómo pagó cada uno (efectivo / transferencia), cuánto y qué productos se llevó -->
+    <Grid Background="#25282C" Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="2*" MinHeight="180"/>
+            <RowDefinition Height="12"/>
+            <RowDefinition Height="*" MinHeight="150"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Registro de ventas" Style="{StaticResource TituloPantalla}"/>
+
+        <!-- Filtros -->
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="180"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="190"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="140"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="140"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Buscar" Style="{StaticResource EtiquetaCampo}"/>
+                <Grid>
+                    <TextBox x:Name="TxtBuscar" Style="{StaticResource CampoTexto}" TextChanged="TxtBuscar_TextChanged"/>
+                    <TextBlock Text="N° de pedido, cliente, DNI o código ANON-..."
+                               FontSize="14" Foreground="#7A766F" Margin="13,0,0,0"
+                               VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=TxtBuscar}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Clientes" Style="{StaticResource EtiquetaCampo}"/>
+                <ComboBox x:Name="CmbClientes" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio">
+                    <ComboBoxItem Content="Todos" Tag="Todos" IsSelected="True"/>
+                    <ComboBoxItem Content="Registrados" Tag="Registrados"/>
+                    <ComboBoxItem Content="No registrados (anónimos)" Tag="NoRegistrados"/>
+                </ComboBox>
+            </StackPanel>
+
+            <StackPanel Grid.Column="4">
+                <TextBlock Text="Desde" Style="{StaticResource EtiquetaCampo}"/>
+                <DatePicker x:Name="DpDesde" Height="40" SelectedDateChanged="Filtro_Cambio"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="6">
+                <TextBlock Text="Hasta" Style="{StaticResource EtiquetaCampo}"/>
+                <DatePicker x:Name="DpHasta" Height="40" SelectedDateChanged="Filtro_Cambio"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="8" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="Hoy" Style="{StaticResource BotonFila}" Height="40" Margin="0,0,8,0"
+                        Foreground="#8FB3A6" BorderBrush="#8FB3A6" Click="BtnHoy_Click"/>
+                <Button Content="Este mes" Style="{StaticResource BotonFila}" Height="40" Margin="0,0,8,0"
+                        Foreground="#8FB3A6" BorderBrush="#8FB3A6" Click="BtnEsteMes_Click"/>
+                <Button Content="↻ Actualizar" Style="{StaticResource BotonPrincipal}" Width="110"
+                        Click="BtnActualizar_Click"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Tarjetas: solo las ventas que cuentan (sin las canceladas) -->
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Ventas" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtCantidad" Style="{StaticResource Numero}"/>
+                    <TextBlock x:Name="TxtCantidadNota" Style="{StaticResource Etiqueta}" FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Total vendido" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtTotal" Style="{StaticResource Numero}" Foreground="#8FB3A6"/>
+                    <TextBlock x:Name="TxtSinCobrar" Style="{StaticResource Etiqueta}" FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="💵 Cobrado en efectivo" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtEfectivo" Style="{StaticResource Numero}" Foreground="#A8C08A"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="6" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="🏦 Cobrado por transferencia" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtTransferencia" Style="{StaticResource Numero}" Foreground="#A8C08A"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="8" Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Unidades vendidas" Style="{StaticResource Etiqueta}"/>
+                    <TextBlock x:Name="TxtUnidades" Style="{StaticResource Numero}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Cada venta -->
+        <Border Grid.Row="3" Style="{StaticResource Tarjeta}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="Ventas" Style="{StaticResource TituloSeccion}"/>
+                <DataGrid x:Name="DgVentas" Grid.Row="1"
+                          Background="#30343A"
+                          Foreground="#CFCAC1"
+                          BorderBrush="#8FB3A6"
+                          BorderThickness="1"
+                          RowBackground="#30343A"
+                          AlternatingRowBackground="#3B4047"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="ToolTip" Value="{Binding ProductosTexto}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Cancelada}" Value="True">
+                                    <Setter Property="Foreground" Value="#7A766F"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="N°" Binding="{Binding Id}" Width="55"/>
+                        <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="125"/>
+                        <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="*" MinWidth="130"/>
+                        <DataGridTextColumn Header="Código / DNI" Binding="{Binding Codigo}" Width="110"/>
+                        <DataGridTextColumn Header="Tipo" Binding="{Binding TipoCliente}" Width="105"/>
+                        <DataGridTextColumn Header="Estado" Binding="{Binding EstadoTexto}" Width="110"/>
+                        <DataGridTextColumn Header="Pago" Binding="{Binding PagoTexto}" Width="150"/>
+                        <DataGridTextColumn Header="Efectivo" Binding="{Binding Efectivo, StringFormat=\{0:C\}}" Width="100"/>
+                        <DataGridTextColumn Header="Transferencia" Binding="{Binding Transferencia, StringFormat=\{0:C\}}" Width="105"/>
+                        <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=\{0:C\}}" Width="100"/>
+                        <DataGridTextColumn Header="Unid." Binding="{Binding Unidades}" Width="55"/>
+                        <DataGridTextColumn Header="Productos" Binding="{Binding ProductosTexto}" Width="2*" MinWidth="180"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock x:Name="TxtListaVacia" Grid.Row="1" Text="No hay ventas con estos filtros."
+                           Style="{StaticResource TextoVacio}" Visibility="Collapsed"/>
+            </Grid>
+        </Border>
+
+        <!-- Stock vendido: por producto -->
+        <Border Grid.Row="5" Style="{StaticResource Tarjeta}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="Stock vendido (por producto)" Style="{StaticResource TituloSeccion}"/>
+                <DataGrid x:Name="DgProductos" Grid.Row="1"
+                          Background="#30343A"
+                          Foreground="#CFCAC1"
+                          BorderBrush="#8FB3A6"
+                          BorderThickness="1"
+                          RowBackground="#30343A"
+                          AlternatingRowBackground="#3B4047"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="85"/>
+                        <DataGridTextColumn Header="Producto" Binding="{Binding Producto}" Width="*" MinWidth="180"/>
+                        <DataGridTextColumn Header="Unidades vendidas" Binding="{Binding Unidades}" Width="135"/>
+                        <DataGridTextColumn Header="Importe" Binding="{Binding Importe, StringFormat=\{0:C\}}" Width="120"/>
+                        <DataGridTextColumn Header="Stock actual" Binding="{Binding StockActual}" Width="105"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

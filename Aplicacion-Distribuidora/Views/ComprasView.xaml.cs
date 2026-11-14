@@ -16,10 +16,12 @@ namespace Aplicacion_Distribuidora.Views
         private static readonly Proveedor Todos = new Proveedor { Id = 0, Nombre = "Todos los proveedores" };
 
         private bool _cargando = true;
+        private readonly Vendedor _vendedorActual;
 
-        public ComprasView()
+        public ComprasView(Vendedor vendedorActual = null)
         {
             InitializeComponent();
+            _vendedorActual = vendedorActual;
             DpDesde.SelectedDate = DateTime.Today.AddDays(-DiasPorDefecto);
             DpHasta.SelectedDate = DateTime.Today;
             CargarProveedores();
@@ -88,8 +90,10 @@ namespace Aplicacion_Distribuidora.Views
 
             DgCompras.ItemsSource = compras;
             TxtListaVacia.Visibility = compras.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            var debe = compras.Where(c => !c.Pagada).ToList();
             TxtResumen.Text = compras.Count == 0 ? ""
-                : $"{compras.Count} compra(s) · {compras.Sum(c => c.Unidades)} unidades · Total: {compras.Sum(c => c.Total):C}";
+                : $"{compras.Count} compra(s) · {compras.Sum(c => c.Unidades)} unidades · Total: {compras.Sum(c => c.Total):C}" +
+                  (debe.Count > 0 ? $" · Sin pagar al proveedor: {debe.Sum(c => c.Total):C} ({debe.Count})" : "");
             PanelDetalle.Visibility = Visibility.Collapsed;
             TxtSinSeleccion.Visibility = Visibility.Visible;
         }
@@ -115,8 +119,52 @@ namespace Aplicacion_Distribuidora.Views
                                   (compra.Comprobante != null ? $" · Comprobante {compra.Comprobante}" : "") +
                                   (compra.Usuario != null ? $" · cargó {compra.Usuario}" : "");
             TxtTotal.Text = $"Total: {compra.Total:C}";
+            TxtPago.Text = compra.Pagada
+                ? $"✔ Pagada al proveedor ({compra.MetodoPago.ToLower()}) el {compra.FechaPago:dd/MM/yyyy HH:mm}"
+                : "⏳ Quedó debiendo al proveedor";
+            TxtPago.Foreground = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)
+                System.Windows.Media.ColorConverter.ConvertFromString(compra.Pagada ? "#A8C08A" : "#D9C27E"));
+            PanelPagar.Visibility = compra.Pagada ? Visibility.Collapsed : Visibility.Visible;
             TxtSinSeleccion.Visibility = Visibility.Collapsed;
             PanelDetalle.Visibility = Visibility.Visible;
+        }
+
+        // Paga una compra que quedó debiendo: sale de la Caja de hoy como "Pago a proveedor"
+        private void BtnPagar_Click(object sender, RoutedEventArgs e)
+        {
+            if (DgCompras.SelectedItem is not FilaCompra compra || compra.Pagada)
+                return;
+            string metodo = (CmbPagoCon.SelectedItem as ComboBoxItem)?.Tag as string;
+
+            var confirmacion = new Confirmacion($"Pagar compra N° {compra.Id}")
+                .Dato("Proveedor", compra.ProveedorTexto)
+                .Dato("Comprobante", compra.Comprobante)
+                .Dato("Se paga con", metodo)
+                .Total($"Importe: {compra.Total:C}")
+                .Aviso($"Sale de la caja de hoy ({metodo?.ToLower()}).")
+                .Boton("💵 Pagar compra");
+            if (!confirmacion.Pedir(this))
+                return;
+
+            int id = compra.Id;
+            try
+            {
+                using var db = new AppDbContext();
+                ServicioProductos.PagarCompra(db, id, metodo, _vendedorActual?.Id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Atención", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "pagar la compra");
+                return;
+            }
+
+            Cargar();
+            DgCompras.SelectedItem = (DgCompras.ItemsSource as List<FilaCompra>)?.FirstOrDefault(c => c.Id == id);
         }
     }
 }

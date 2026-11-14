@@ -62,6 +62,7 @@ namespace Aplicacion_Distribuidora
             inicio.VerClientesConDeudaClick += (s, e) =>
                 MostrarVista(CrearListaClientes, BtnListaClientes).ChkSoloDeudores.IsChecked = true;
             inicio.CopiasSeguridadClick += (s, e) => BtnCopias_Click(s, null);
+            inicio.VerVentasClick += (s, e) => BtnVentas_Click(s, null);
 
             return inicio;
         }
@@ -133,7 +134,7 @@ namespace Aplicacion_Distribuidora
         {
             var vista = new ProveedoresView();
             vista.VerCompras += proveedorId =>
-                MostrarVista(() => new ComprasView(), BtnCompras).MostrarProveedor(proveedorId);
+                MostrarVista(() => new ComprasView(_vendedorActual), BtnCompras).MostrarProveedor(proveedorId);
             return vista;
         }
 
@@ -144,7 +145,7 @@ namespace Aplicacion_Distribuidora
 
         private void BtnCompras_Click(object sender, RoutedEventArgs e)
         {
-            MostrarVista(() => new ComprasView(), BtnCompras);
+            MostrarVista(() => new ComprasView(_vendedorActual), BtnCompras);
         }
 
         private void BtnGanancias_Click(object sender, RoutedEventArgs e)
@@ -272,6 +273,11 @@ namespace Aplicacion_Distribuidora
         private void BtnCaja_Click(object sender, RoutedEventArgs e)
         {
             MostrarVista(() => new CajaView(_vendedorActual), BtnCaja);
+        }
+
+        private void BtnVentas_Click(object sender, RoutedEventArgs e)
+        {
+            MostrarVista(() => new VentasView(), BtnVentas);
         }
 
         private void BtnUsuarios_Click(object sender, RoutedEventArgs e)

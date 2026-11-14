@@ -21,8 +21,8 @@ namespace Aplicacion_Distribuidora.Services
             if (palabras.Length == 0)
                 return new List<Cliente>();
 
-            // Los dados de baja no se ofrecen para registrar pedidos
-            var query = db.Clientes.Where(c => c.Activo);
+            // Los dados de baja no se ofrecen para registrar pedidos, ni los anónimos (cada venta anónima tiene el suyo)
+            var query = db.Clientes.Where(c => c.Activo && !c.Anonimo);
             foreach (var palabra in palabras)
             {
                 query = query.Where(c =>
@@ -127,6 +127,40 @@ namespace Aplicacion_Distribuidora.Services
         // La usan Reportes y Clientes, así el total es el mismo en las dos pantallas.
         public static decimal DeudaTotal(IEnumerable<Cliente> clientes) =>
             clientes.Where(c => c.FormaDePago == "CuentaCorriente" && c.Saldo > 0).Sum(c => c.Saldo);
+
+        public const string NombreAnonimo = "Cliente anónimo";
+        public const string PrefijoAnonimo = "ANON-";
+
+        // Crea un comprador no registrado con el código que sigue (ANON-000001, ANON-000002...).
+        // De contado y minorista: paga en el momento. El código no se repite (la base lo asegura: va en DNI).
+        public static Cliente CrearAnonimo(AppDbContext db)
+        {
+            int ultimo = db.Clientes
+                .Where(c => c.Anonimo)
+                .Select(c => c.DNI)
+                .ToList()
+                .Select(dni => int.TryParse(dni.Replace(PrefijoAnonimo, ""), out int n) ? n : 0)
+                .DefaultIfEmpty(0)
+                .Max();
+
+            string codigo = $"{PrefijoAnonimo}{ultimo + 1:000000}";
+            var cliente = new Cliente
+            {
+                Anonimo = true,
+                Nombre = NombreAnonimo,
+                Apellido = codigo,
+                DNI = codigo,
+                Direccion = "",
+                Telefono = "",
+                FormaDePago = "Contado",
+                ListaPrecios = ListasPrecios.Minorista,
+                Saldo = 0,
+                Activo = true
+            };
+            db.Clientes.Add(cliente);
+            db.SaveChanges();
+            return cliente;
+        }
 
         public static int CantidadDePedidos(AppDbContext db, int clienteId) =>
             db.Pedidos.Count(p => p.ClienteId == clienteId);

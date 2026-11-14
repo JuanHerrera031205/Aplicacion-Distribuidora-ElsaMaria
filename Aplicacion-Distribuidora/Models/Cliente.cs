@@ -31,6 +31,15 @@ namespace Aplicacion_Distribuidora.Models
         // pero se conservan sus pedidos y pagos (igual que con los productos)
         public bool Activo { get; set; } = true;
 
+        // true: comprador que no está registrado (venta de mostrador). Se crea solo al registrar su venta,
+        // con el nombre "Cliente anónimo" y un código propio (ANON-000001...) que lo identifica en la base.
+        // El código se guarda en DNI (único y obligatorio en la base) y también como apellido, así se ve
+        // en todas las pantallas que muestran el nombre. No aparece en la lista de Clientes ni en el buscador.
+        public bool Anonimo { get; set; }
+
+        [NotMapped]
+        public string Codigo => Anonimo ? DNI : null;
+
         // Para mostrar en pantalla (no se guarda en la base): distingue a dos clientes con el mismo nombre
         [NotMapped]
         public string NombreCompleto => $"{Nombre} {Apellido}";

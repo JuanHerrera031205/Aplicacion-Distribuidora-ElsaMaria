@@ -201,6 +201,8 @@
                             Style="{StaticResource BotonMenu}" Click="BtnRegistrarPago_Click"/>
                     <Button x:Name="BtnCaja" Content="💵 Caja del día"
                             Style="{StaticResource BotonMenu}" Click="BtnCaja_Click"/>
+                    <Button x:Name="BtnVentas" Content="🛒 Registro de ventas"
+                            Style="{StaticResource BotonMenu}" Click="BtnVentas_Click"/>
                 </StackPanel>
 
                 <StackPanel x:Name="SeccionAdministracion">

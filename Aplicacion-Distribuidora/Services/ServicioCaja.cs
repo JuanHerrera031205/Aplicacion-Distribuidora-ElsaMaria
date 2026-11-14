@@ -137,11 +137,7 @@ namespace Aplicacion_Distribuidora.Services
             "Bolsas y envases", "Limpieza", RetiroDueno, Otro
         };
 
-        // Lo que no es un gasto del negocio para calcular la ganancia: pagarle al proveedor ya está en el
-        // costo de la mercadería, y lo que se lleva el dueño es una ganancia que se retira, no un gasto
-        public static readonly string[] NoSonGastosDelNegocio = { PagoProveedor, RetiroDueno };
-
-        private static void ControlarAbierta(AppDbContext db, DateTime dia)
+        internal static void ControlarAbierta(AppDbContext db, DateTime dia)
         {
             if (db.CierresCaja.Any(c => c.Dia == dia.Date && c.EfectivoContado != null))
                 throw new InvalidOperationException(
@@ -261,14 +257,14 @@ namespace Aplicacion_Distribuidora.Services
             db.SaveChanges();
         }
 
-        // Gastos de un período (días incluidos), para la ganancia. Sin contar pagos a proveedores ni retiros.
-        public static decimal GastosDelNegocio(AppDbContext db, DateTime desde, DateTime hasta)
+        // Lo que se les pagó a los proveedores en un período (días incluidos), para mostrarlo en Ganancias:
+        // los pagos de las compras y los "Pago a proveedor" cargados a mano en Caja
+        public static decimal PagosAProveedores(AppDbContext db, DateTime desde, DateTime hasta)
         {
             var inicio = desde.Date;
             var fin = hasta.Date.AddDays(1);
-            var excluidas = NoSonGastosDelNegocio.ToList();
             return db.Gastos
-                .Where(g => g.Fecha >= inicio && g.Fecha < fin && !excluidas.Contains(g.Categoria))
+                .Where(g => g.Fecha >= inicio && g.Fecha < fin && g.Categoria == PagoProveedor)
                 .Sum(g => (decimal?)g.Importe) ?? 0;
         }
     }

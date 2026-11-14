@@ -96,7 +96,6 @@ namespace Aplicacion_Distribuidora.Data
 
             // Listas de precios y fecha de entrega
             modelBuilder.Entity<Cliente>().Property(c => c.ListaPrecios).HasMaxLength(20).HasDefaultValue(ListasPrecios.Minorista);
-
             // Proveedores y compras. Un proveedor o un producto con compras no se borra (se da de baja);
             // las líneas de una compra sí se borran con la compra.
             modelBuilder.Entity<Proveedor>().Property(p => p.Nombre).HasMaxLength(100);
@@ -107,6 +106,7 @@ namespace Aplicacion_Distribuidora.Data
             modelBuilder.Entity<Compra>().HasOne(c => c.Vendedor).WithMany().OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Compra>().Property(c => c.Comprobante).HasMaxLength(50);
             modelBuilder.Entity<Compra>().HasIndex(c => c.Fecha);
+            modelBuilder.Entity<Compra>().HasOne(c => c.Pago).WithMany().HasForeignKey(c => c.GastoId).OnDelete(DeleteBehavior.SetNull);
             modelBuilder.Entity<DetalleCompra>().HasOne(d => d.Compra).WithMany(c => c.Detalles).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<DetalleCompra>().HasOne(d => d.Producto).WithMany().OnDelete(DeleteBehavior.Restrict);
 

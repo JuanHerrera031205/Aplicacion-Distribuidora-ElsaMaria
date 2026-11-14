@@ -35,6 +35,37 @@ namespace Aplicacion_Distribuidora.Views
 
         private bool ClienteMayorista => ServicioPrecios.EsMayorista(_clienteSeleccionado);
 
+        // Venta a un cliente no registrado (se le crea un cliente anónimo con código al confirmar)
+        private bool EsAnonimo => ChkAnonimo.IsChecked == true;
+
+        private void ChkAnonimo_Cambio(object sender, RoutedEventArgs e)
+        {
+            PopupSugerencias.IsOpen = false;
+            _clienteSeleccionado = null;
+            _ignorarCambioDeTexto = true;
+            TxtBuscarCliente.Text = "";
+            _ignorarCambioDeTexto = false;
+            TxtBuscarCliente.IsEnabled = !EsAnonimo;
+            BtnBuscarCliente.IsEnabled = !EsAnonimo;
+
+            if (EsAnonimo)
+            {
+                TxtInfoCliente.Text = $"Se registra como \"{ServicioClientes.NombreAnonimo}\" con un código nuevo " +
+                                      $"({ServicioClientes.PrefijoAnonimo}…) que queda guardado con la venta. Precio minorista.";
+                TxtInfoCliente.Visibility = Visibility.Visible;
+                MostrarTipoCliente("Contado");
+                TxtListaPrecios.Text = "Lista de precios: minorista.";
+            }
+            else
+            {
+                TxtInfoCliente.Visibility = Visibility.Collapsed;
+                MostrarTipoCliente(null);
+            }
+
+            ServicioPrecios.Recalcular(_detalles, false);
+            ActualizarListaProductos();
+        }
+
         // Vuelve a leer los productos (el stock pudo cambiar) sin perder el cliente,
         // los productos ya agregados al pedido ni lo elegido
         public void Actualizar() => CargarProductos();
@@ -169,7 +200,9 @@ namespace Aplicacion_Distribuidora.Views
                 (Color)ColorConverter.ConvertFromString(tipo == null ? "#7A766F" : "#E6E1D8"));
 
             PanelCobro.Visibility = tipo == "Contado" ? Visibility.Visible : Visibility.Collapsed;
-            CmbCobro.SelectedIndex = 0;
+            // Un cliente no registrado no puede quedar debiendo: tiene que elegir cómo paga
+            ItemCobroDespues.Visibility = EsAnonimo ? Visibility.Collapsed : Visibility.Visible;
+            CmbCobro.SelectedIndex = EsAnonimo ? 1 : 0;
 
             TxtListaPrecios.Text = tipo == null ? ""
                 : ClienteMayorista ? "Lista de precios: mayorista."
@@ -332,9 +365,10 @@ namespace Aplicacion_Distribuidora.Views
 
         private void BtnConfirmar_Click(object sender, RoutedEventArgs e)
         {
-            if (_clienteSeleccionado == null)
+            bool anonimo = EsAnonimo;
+            if (_clienteSeleccionado == null && !anonimo)
             {
-                MessageBox.Show("Buscá y seleccioná un cliente.", "Atención",
+                MessageBox.Show("Buscá y seleccioná un cliente, o marcá \"Cliente no registrado\".", "Atención",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -357,6 +391,12 @@ namespace Aplicacion_Distribuidora.Views
             string cobro = PanelCobro.Visibility == Visibility.Visible
                 ? (CmbCobro.SelectedItem as ComboBoxItem)?.Tag as string
                 : null;
+            if (anonimo && string.IsNullOrEmpty(cobro))
+            {
+                MessageBox.Show("Un cliente no registrado paga en el momento: elegí efectivo o transferencia.", "Atención",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             var entrega = DpFechaEntrega.SelectedDate ?? DateTime.Today;
             if (entrega.Date < DateTime.Today)
             {
@@ -366,9 +406,11 @@ namespace Aplicacion_Distribuidora.Views
             }
 
             var confirmacion = new Confirmacion("Registrar pedido")
-                .Dato("Cliente", $"{_clienteSeleccionado.NombreCompleto} (DNI {_clienteSeleccionado.DNI})")
-                .Dato("Tipo de cliente", TextoPantalla.Mostrar(_clienteSeleccionado.FormaDePago))
-                .Dato("Lista de precios", _clienteSeleccionado.ListaPrecios)
+                .Dato("Cliente", anonimo
+                    ? $"{ServicioClientes.NombreAnonimo} (no registrado: se le asigna un código nuevo)"
+                    : $"{_clienteSeleccionado.NombreCompleto} (DNI {_clienteSeleccionado.DNI})")
+                .Dato("Tipo de cliente", TextoPantalla.Mostrar(anonimo ? "Contado" : _clienteSeleccionado.FormaDePago))
+                .Dato("Lista de precios", anonimo ? ListasPrecios.Minorista : _clienteSeleccionado.ListaPrecios)
                 .Dato("Entrega", $"{(CmbTipoEntrega.SelectedItem as ComboBoxItem)?.Content} · {entrega:dddd dd/MM/yyyy}")
                 .Dato("Productos", $"{_detalles.Count} producto(s), {_detalles.Sum(d => d.Cantidad)} unidades")
                 .Dato("Cobro", string.IsNullOrEmpty(cobro)
@@ -387,16 +429,22 @@ namespace Aplicacion_Distribuidora.Views
                 using (var db = new AppDbContext())
                 {
                     string cobrarCon = cobro;
+                    string tipoEntrega = (string)(CmbTipoEntrega.SelectedItem as ComboBoxItem).Tag;
 
-                    var pedido = ServicioPedidos.Registrar(db,
-                        _clienteSeleccionado.Id,
-                        _vendedorActual.Id,
-                        (string)(CmbTipoEntrega.SelectedItem as ComboBoxItem).Tag,
-                        _detalles,
-                        string.IsNullOrEmpty(cobrarCon) ? null : cobrarCon,
-                        DpFechaEntrega.SelectedDate ?? DateTime.Today);
+                    var pedido = anonimo
+                        ? ServicioPedidos.RegistrarAnonimo(db, _vendedorActual.Id, tipoEntrega, _detalles, cobrarCon,
+                            DpFechaEntrega.SelectedDate ?? DateTime.Today)
+                        : ServicioPedidos.Registrar(db,
+                            _clienteSeleccionado.Id,
+                            _vendedorActual.Id,
+                            tipoEntrega,
+                            _detalles,
+                            string.IsNullOrEmpty(cobrarCon) ? null : cobrarCon,
+                            DpFechaEntrega.SelectedDate ?? DateTime.Today);
 
+                    string codigo = anonimo ? db.Clientes.Find(pedido.ClienteId)?.Codigo : null;
                     MessageBox.Show($"Pedido registrado correctamente. N° de Pedido: {pedido.Id}" +
+                                    (codigo == null ? "" : $"\nCliente no registrado: código {codigo}") +
                                     $"\nEntrega: {pedido.FechaEntrega:dddd dd/MM/yyyy}" +
                                     (string.IsNullOrEmpty(cobrarCon) ? "" : $"\nPago registrado: {pedido.Total:C} ({cobrarCon})."),
                         "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -425,6 +473,7 @@ namespace Aplicacion_Distribuidora.Views
             _clienteSeleccionado = null;
             _detalles.Clear();
 
+            ChkAnonimo.IsChecked = false;
             TxtBuscarCliente.Text = "";
             TxtInfoCliente.Visibility = Visibility.Collapsed;
             MostrarTipoCliente(null);

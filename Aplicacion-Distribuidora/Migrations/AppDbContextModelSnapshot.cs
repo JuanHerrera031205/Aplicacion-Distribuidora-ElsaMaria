@@ -70,6 +70,9 @@ namespace Aplicacion_Distribuidora.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("Anonimo")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("Apellido")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -128,6 +131,9 @@ namespace Aplicacion_Distribuidora.Migrations
                     b.Property<DateTime>("Fecha")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int?>("GastoId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ProveedorId")
                         .HasColumnType("int");
 
@@ -140,6 +146,8 @@ namespace Aplicacion_Distribuidora.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Fecha");
+
+                    b.HasIndex("GastoId");
 
                     b.HasIndex("ProveedorId");
 
@@ -530,6 +538,11 @@ namespace Aplicacion_Distribuidora.Migrations
 
             modelBuilder.Entity("Aplicacion_Distribuidora.Models.Compra", b =>
                 {
+                    b.HasOne("Aplicacion_Distribuidora.Models.Gasto", "Pago")
+                        .WithMany()
+                        .HasForeignKey("GastoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Aplicacion_Distribuidora.Models.Proveedor", "Proveedor")
                         .WithMany("Compras")
                         .HasForeignKey("ProveedorId")
@@ -539,6 +552,8 @@ namespace Aplicacion_Distribuidora.Migrations
                         .WithMany()
                         .HasForeignKey("VendedorId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Pago");
 
                     b.Navigation("Proveedor");
 

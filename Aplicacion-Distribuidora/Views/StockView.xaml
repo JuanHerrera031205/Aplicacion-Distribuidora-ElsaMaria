@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="Aplicacion_Distribuidora.Views.StockView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vistas="clr-namespace:Aplicacion_Distribuidora.Views">
 
     <UserControl.Resources>
         <!-- Fila de un producto con stock bajo: en amarillo (y apagada si está dado de baja) -->
@@ -52,7 +53,7 @@
                     <TextBlock x:Name="TxtAvisoStock" Foreground="#D9C27E" FontSize="14" FontWeight="Bold"
                                TextWrapping="Wrap" Margin="0,0,0,4" Visibility="Collapsed"/>
                     <Expander Style="{StaticResource Ayuda}">
-                        <TextBlock TextWrapping="Wrap" Text="Editar: corregir nombre, marca, categoría, precio o mínimo. Ajustar: descontar o sumar stock (rotura, vencimiento, devolución) o corregirlo después de contar el depósito. Historial: todos los movimientos del producto. El mínimo también se cambia con doble clic en su columna."/>
+                        <TextBlock TextWrapping="Wrap" Text="Editar: corregir nombre, marca, categoría, precio o mínimo. Ajustar: descontar o sumar stock (rotura, vencimiento, devolución) o corregirlo después de contar el depósito. Historial: todos los movimientos del producto. El mínimo también se cambia con un clic en su columna (escribí el número y presioná Enter)."/>
                     </Expander>
                 </StackPanel>
 
@@ -79,8 +80,9 @@
                 </Grid>
 
                 <Grid Grid.Row="3">
-                    <!-- Solo la columna Mínimo se puede editar (doble clic) -->
+                    <!-- Solo la columna Mínimo se puede editar (un clic, escribir y Enter) -->
                     <DataGrid x:Name="DgProductos"
+                              vistas:EdicionCelda.UnClic="True"
                               RowStyle="{StaticResource FilaStock}"
                               CellEditEnding="DgProductos_CellEditEnding"
                               Background="#30343A"
@@ -102,7 +104,8 @@
                             <DataGridTextColumn Header="Mayorista" Binding="{Binding PrecioMayorista, StringFormat=\{0:C\}, TargetNullValue=-}" Width="90" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Costo" Binding="{Binding Costo, StringFormat=\{0:C\}}" Width="85" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="60" IsReadOnly="True"/>
-                            <DataGridTextColumn x:Name="ColumnaMinimo" Header="Mínimo ✎" Binding="{Binding StockMinimo, Mode=OneWay}" Width="75"/>
+                            <DataGridTextColumn x:Name="ColumnaMinimo" Header="Mínimo ✎" Binding="{Binding StockMinimo, UpdateSourceTrigger=Explicit}" Width="75"
+                                                EditingElementStyle="{StaticResource EdicionCelda}"/>
                             <DataGridTextColumn Header="Estado" Binding="{Binding EstadoStock}" Width="85" IsReadOnly="True"/>
                             <DataGridTemplateColumn Width="Auto">
                                 <DataGridTemplateColumn.CellTemplate>

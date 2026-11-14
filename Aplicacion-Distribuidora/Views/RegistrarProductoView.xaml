@@ -17,14 +17,24 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2*"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="Proveedor (los proveedores se cargan en Compras → Proveedores)" Style="{StaticResource EtiquetaCampo}"/>
                         <ComboBox x:Name="CmbProveedor" Height="40" FontSize="14" DisplayMemberPath="Nombre"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1">
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
                         <TextBlock Text="N° de factura o remito (opcional)" Style="{StaticResource EtiquetaCampo}"/>
                         <TextBox x:Name="TxtComprobante" Style="{StaticResource CampoTexto}" MaxLength="50"/>
+                    </StackPanel>
+                    <!-- Cómo se le pagó al proveedor. Si se pagó, sale de la Caja de hoy (Tag: método; vacío = queda debiendo) -->
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Pago al proveedor" Style="{StaticResource EtiquetaCampo}"/>
+                        <ComboBox x:Name="CmbPagoProveedor" Height="40" FontSize="14">
+                            <ComboBoxItem Content="Pagada en efectivo" Tag="Efectivo" IsSelected="True"/>
+                            <ComboBoxItem Content="Pagada por transferencia" Tag="Transferencia"/>
+                            <ComboBoxItem Content="Queda debiendo" Tag=""/>
+                        </ComboBox>
                     </StackPanel>
                 </Grid>
             </StackPanel>

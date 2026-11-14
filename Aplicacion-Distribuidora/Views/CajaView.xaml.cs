@@ -197,7 +197,10 @@ namespace Aplicacion_Distribuidora.Views
         {
             if ((sender as Button)?.DataContext is not MovimientoCaja { GastoId: int gastoId } movimiento)
                 return;
-            var respuesta = MessageBox.Show($"¿Eliminar el gasto \"{movimiento.Cliente}\" de {-movimiento.Importe:C}?",
+            // El pago de una compra: al borrarlo, la compra vuelve a quedar debiendo al proveedor
+            string aviso = movimiento.Cliente.StartsWith($"{ServicioCaja.PagoProveedor}: Compra N°")
+                ? "\n\nEs el pago de una compra: la compra vuelve a quedar como \"debe\" en el Historial de compras." : "";
+            var respuesta = MessageBox.Show($"¿Eliminar el gasto \"{movimiento.Cliente}\" de {-movimiento.Importe:C}?{aviso}",
                 "Eliminar gasto", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (respuesta == MessageBoxResult.Yes)
                 Ejecutar(db => ServicioCaja.EliminarGasto(db, gastoId));

@@ -80,15 +80,18 @@ namespace Aplicacion_Distribuidora.Services
         // costo de cada línea) y cada línea en el historial de stock. Si algo falla no se guarda nada.
         // vendedorId: cuenta que la registra. proveedorId: null = sin proveedor. comprobante: N° de factura o remito.
         // Un costo en 0 significa "no se cargó": no cambia el costo que tenía el producto.
+        // pagoCon: cómo se le pagó al proveedor ("Efectivo" o "Transferencia"): el pago sale de la Caja de hoy
+        // como gasto "Pago a proveedor", unido a la compra. null: quedó debiendo (se paga después en Historial de compras).
         public static List<Producto> RegistrarIngreso(AppDbContext db, List<IngresoProductoTemp> lista, int? vendedorId = null,
-            int? proveedorId = null, string comprobante = null)
+            int? proveedorId = null, string comprobante = null, string pagoCon = null)
         {
             if (lista == null || lista.Count == 0)
                 throw new InvalidOperationException("Agregá al menos un producto a la lista.");
 
+            Proveedor proveedor = null;
             if (proveedorId.HasValue)
             {
-                var proveedor = db.Proveedores.Find(proveedorId.Value);
+                proveedor = db.Proveedores.Find(proveedorId.Value);
                 if (proveedor == null || !proveedor.Activo)
                     throw new InvalidOperationException("El proveedor elegido ya no existe o fue dado de baja.");
             }
@@ -96,6 +99,10 @@ namespace Aplicacion_Distribuidora.Services
             comprobante = TextoPantalla.Normalizar(comprobante);
             if (comprobante.Length > 50)
                 throw new InvalidOperationException("El N° de comprobante puede tener hasta 50 caracteres.");
+
+            decimal total = lista.Sum(i => i.Cantidad * i.Costo);
+            if (pagoCon != null)
+                ControlarPago(db, pagoCon, total);
 
             using var transaccion = db.Database.BeginTransaction();
 
@@ -105,10 +112,12 @@ namespace Aplicacion_Distribuidora.Services
                 ProveedorId = proveedorId,
                 Comprobante = comprobante == "" ? null : comprobante,
                 VendedorId = vendedorId,
-                Total = lista.Sum(i => i.Cantidad * i.Costo),
+                Total = total,
                 Detalles = new List<DetalleCompra>()
             };
             db.Compras.Add(compra);
+            if (pagoCon != null)
+                compra.Pago = NuevoPagoProveedor(compra, proveedor, pagoCon, vendedorId);
 
             var guardados = new List<Producto>();
             var nuevos = new List<Producto>();
@@ -164,12 +173,56 @@ namespace Aplicacion_Distribuidora.Services
 
             foreach (var producto in nuevos)
                 producto.Codigo = GenerarCodigo(producto.Id);
+            // Recién ahora se conoce el N° de la compra, para que el gasto de la Caja diga a qué compra corresponde
+            if (compra.Pago != null)
+                compra.Pago.Descripcion = DescripcionPago(compra, proveedor);
 
             db.SaveChanges();
             transaccion.Commit();
 
             return guardados;
         }
+
+        // Paga una compra que había quedado debiendo: sale de la Caja de hoy como gasto "Pago a proveedor"
+        public static Gasto PagarCompra(AppDbContext db, int compraId, string pagoCon, int? vendedorId)
+        {
+            var compra = db.Compras.Include(c => c.Proveedor).FirstOrDefault(c => c.Id == compraId)
+                ?? throw new InvalidOperationException("La compra ya no existe.");
+            if (compra.GastoId != null)
+                throw new InvalidOperationException($"La compra N° {compra.Id} ya está pagada.");
+            ControlarPago(db, pagoCon, compra.Total);
+
+            compra.Pago = NuevoPagoProveedor(compra, compra.Proveedor, pagoCon, vendedorId);
+            compra.Pago.Descripcion = DescripcionPago(compra, compra.Proveedor);
+            db.SaveChanges();
+            return compra.Pago;
+        }
+
+        private static void ControlarPago(AppDbContext db, string pagoCon, decimal total)
+        {
+            if (!CajaDelDia.Metodos.Contains(pagoCon))
+                throw new InvalidOperationException("Elegí si al proveedor se le pagó en efectivo o por transferencia.");
+            if (total <= 0)
+                throw new InvalidOperationException(
+                    "La compra no tiene costos cargados (el total es $0): no hay pago para registrar. " +
+                    "Cargá el costo de los productos o elegí \"Queda debiendo\".");
+            ServicioCaja.ControlarAbierta(db, DateTime.Today);
+        }
+
+        private static Gasto NuevoPagoProveedor(Compra compra, Proveedor proveedor, string pagoCon, int? vendedorId) => new Gasto
+        {
+            Fecha = DateTime.Now,
+            Categoria = ServicioCaja.PagoProveedor,
+            Descripcion = DescripcionPago(compra, proveedor),
+            Importe = compra.Total,
+            MetodoPago = pagoCon,
+            VendedorId = vendedorId
+        };
+
+        private static string DescripcionPago(Compra compra, Proveedor proveedor) =>
+            (compra.Id > 0 ? $"Compra N° {compra.Id}" : "Compra") +
+            (proveedor != null ? $" · {proveedor.Nombre}" : " · sin proveedor") +
+            (compra.Comprobante != null ? $" · {compra.Comprobante}" : "");
 
         public static bool TieneVentas(AppDbContext db, int productoId) =>
             db.DetallesPedido.Any(d => d.ProductoId == productoId);

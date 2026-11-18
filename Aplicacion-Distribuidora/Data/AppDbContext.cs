@@ -12,11 +12,8 @@ namespace Aplicacion_Distribuidora.Data
         public DbSet<Vendedor> Vendedores { get; set; }
         public DbSet<Pago> Pagos { get; set; }
         public DbSet<MovimientoStock> MovimientosStock { get; set; }
-        public DbSet<Proveedor> Proveedores { get; set; }
         public DbSet<Compra> Compras { get; set; }
         public DbSet<DetalleCompra> DetallesCompra { get; set; }
-        public DbSet<Gasto> Gastos { get; set; }
-        public DbSet<CierreCaja> CierresCaja { get; set; }
 
         public AppDbContext()
         {
@@ -95,30 +92,15 @@ namespace Aplicacion_Distribuidora.Data
             movimiento.HasOne(m => m.Compra).WithMany().HasForeignKey(m => m.CompraId).OnDelete(DeleteBehavior.Restrict);
 
             // Listas de precios y fecha de entrega
+            modelBuilder.Entity<Pedido>().Property(p => p.DireccionEntrega).HasMaxLength(200);
             modelBuilder.Entity<Cliente>().Property(c => c.ListaPrecios).HasMaxLength(20).HasDefaultValue(ListasPrecios.Minorista);
-            // Proveedores y compras. Un proveedor o un producto con compras no se borra (se da de baja);
-            // las líneas de una compra sí se borran con la compra.
-            modelBuilder.Entity<Proveedor>().Property(p => p.Nombre).HasMaxLength(100);
-            modelBuilder.Entity<Proveedor>().Property(p => p.Telefono).HasMaxLength(40);
-            modelBuilder.Entity<Proveedor>().Property(p => p.Cuit).HasMaxLength(20);
-            modelBuilder.Entity<Proveedor>().Property(p => p.Observaciones).HasMaxLength(300);
-            modelBuilder.Entity<Compra>().HasOne(c => c.Proveedor).WithMany(p => p.Compras).OnDelete(DeleteBehavior.Restrict);
+
+            // Compras. Un producto con compras no se borra (se da de baja); las líneas de una compra sí se borran con ella.
             modelBuilder.Entity<Compra>().HasOne(c => c.Vendedor).WithMany().OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Compra>().Property(c => c.Comprobante).HasMaxLength(50);
             modelBuilder.Entity<Compra>().HasIndex(c => c.Fecha);
-            modelBuilder.Entity<Compra>().HasOne(c => c.Pago).WithMany().HasForeignKey(c => c.GastoId).OnDelete(DeleteBehavior.SetNull);
             modelBuilder.Entity<DetalleCompra>().HasOne(d => d.Compra).WithMany(c => c.Detalles).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<DetalleCompra>().HasOne(d => d.Producto).WithMany().OnDelete(DeleteBehavior.Restrict);
-
-            // Caja: gastos y apertura / cierre (uno por día)
-            modelBuilder.Entity<Gasto>().Property(g => g.Categoria).HasMaxLength(60);
-            modelBuilder.Entity<Gasto>().Property(g => g.Descripcion).HasMaxLength(200);
-            modelBuilder.Entity<Gasto>().Property(g => g.MetodoPago).HasMaxLength(20);
-            modelBuilder.Entity<Gasto>().HasOne(g => g.Vendedor).WithMany().OnDelete(DeleteBehavior.Restrict);
-            modelBuilder.Entity<Gasto>().HasIndex(g => g.Fecha);
-            modelBuilder.Entity<CierreCaja>().HasIndex(c => c.Dia).IsUnique();
-            modelBuilder.Entity<CierreCaja>().Property(c => c.Observacion).HasMaxLength(200);
-            modelBuilder.Entity<CierreCaja>().HasOne(c => c.Vendedor).WithMany().OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

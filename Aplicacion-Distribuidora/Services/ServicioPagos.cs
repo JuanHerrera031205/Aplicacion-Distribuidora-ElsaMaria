@@ -113,6 +113,11 @@ namespace Aplicacion_Distribuidora.Services
             decimal monto = importe ?? falta;
             if (monto <= 0)
                 throw new InvalidOperationException("Ingresá un importe mayor a cero.");
+            // Pagar lo que se ve en pantalla salda el pedido, aunque un total viejo tenga más de 2 decimales
+            if (decimal.Round(monto, 2) == decimal.Round(falta, 2))
+                monto = falta;
+            else
+                Importes.ControlarCentavos(monto, "El importe");
             if (monto > falta)
                 throw new InvalidOperationException($"El importe es mayor a lo que falta pagar ({falta:C}).");
 
@@ -137,9 +142,9 @@ namespace Aplicacion_Distribuidora.Services
         };
 
         // Al modificar un pedido que ya se había pagado: si con el total nuevo el cliente pagó de más,
-        // se le devuelve la diferencia. Los pagos no se tocan ni se borran (la caja de los días anteriores
+        // se le devuelve la diferencia. Los pagos no se tocan ni se borran (lo cobrado los días anteriores
         // no cambia): se anulan los más recientes hasta cubrir lo que sobra y, si se anuló de más, se vuelve
-        // a registrar hoy lo que sí corresponde, con el mismo método. Así la caja de hoy muestra la devolución.
+        // a registrar hoy lo que sí corresponde, con el mismo método. Así lo de hoy muestra la devolución.
         // Devuelve el importe a reintegrarle al cliente (0 si no pagó de más). No guarda: lo hace quien llama.
         public static decimal AjustarAlTotal(AppDbContext db, Pedido pedido)
         {

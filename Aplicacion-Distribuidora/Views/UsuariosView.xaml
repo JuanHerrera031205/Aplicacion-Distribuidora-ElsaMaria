@@ -5,13 +5,38 @@
 
     <!-- Cuentas del programa: cambiar la contraseña propia, alta, modificación y bajas -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Background="#25282C" Margin="20" MaxWidth="1000">
+    <StackPanel Background="#25282C" Margin="16,12" MaxWidth="1000">
 
         <TextBlock Text="Usuarios" Style="{StaticResource TituloPantalla}"/>
 
-        <!-- Cambiar la contraseña de la cuenta con la que se inició sesión (hace falta saber la actual) -->
-        <Border Style="{StaticResource Tarjeta}" Margin="0,0,0,15">
+        <!-- La cuenta con la que se inició sesión: cambiar su usuario o su contraseña (hace falta saber la actual) -->
+        <Border Style="{StaticResource Tarjeta}" Margin="0,0,0,10">
             <StackPanel>
+                <TextBlock x:Name="TxtTituloUsuario" Text="👤 Cambiar mi nombre de usuario" Style="{StaticResource TituloSeccion}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="220"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Usuario nuevo" Style="{StaticResource EtiquetaCampo}"/>
+                        <TextBox x:Name="TxtUsuarioNuevo" Style="{StaticResource CampoTexto}" MaxLength="50"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Tu contraseña (para confirmar)" Style="{StaticResource EtiquetaCampo}"/>
+                        <PasswordBox x:Name="TxtContrasenaUsuario" Style="{StaticResource CampoContrasena}" MaxLength="100"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Margin="0,0,10,6" VerticalAlignment="Bottom" TextWrapping="Wrap"
+                               Foreground="#7A766F" FontSize="12"
+                               Text="De 3 a 50 letras (sin tildes), números, puntos o guiones. Desde el próximo inicio de sesión se entra con el nuevo."/>
+                    <Button x:Name="BtnCambiarUsuario" Grid.Column="3" Content="✔ Cambiar usuario"
+                            Style="{StaticResource BotonPrincipal}" VerticalAlignment="Bottom" Click="BtnCambiarUsuario_Click"/>
+                </Grid>
+                <TextBlock x:Name="TxtMensajeUsuario" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+
+                <Border Height="1" Background="#3B4047" Margin="0,18,0,4"/>
                 <TextBlock x:Name="TxtTituloContrasena" Text="🔑 Cambiar mi contraseña" Style="{StaticResource TituloSeccion}"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -127,7 +152,7 @@
         </Border>
 
         <!-- Cuentas -->
-        <Border Style="{StaticResource Tarjeta}" Margin="0,15,0,0">
+        <Border Style="{StaticResource Tarjeta}" Margin="0,10,0,0">
             <StackPanel>
                 <TextBlock Text="Cuentas" Style="{StaticResource TituloSeccion}"/>
                 <Expander Style="{StaticResource Ayuda}" Margin="0,-6,0,10">
@@ -159,8 +184,32 @@
                                                     Foreground="#8FB3A6" BorderBrush="#8FB3A6"
                                                     Click="BtnModificar_Click"/>
                                             <Button Content="Dar de baja"
-                                                    Style="{StaticResource BotonFila}"
-                                                    Click="BtnDarDeBaja_Click"/>
+                                                    Click="BtnDarDeBaja_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource BotonFila}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding EsPrincipal}" Value="True">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <!-- La cuenta principal (admin) no se da de baja -->
+                                            <TextBlock Text="🔒 Cuenta principal" Foreground="#7A766F" FontSize="12"
+                                                       VerticalAlignment="Center"
+                                                       ToolTip="Es la cuenta principal del sistema: no se puede dar de baja.">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding EsPrincipal}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </StackPanel>
                                         <StackPanel Style="{StaticResource SoloSiDadoDeBaja}">
                                             <Button Content="Reactivar"

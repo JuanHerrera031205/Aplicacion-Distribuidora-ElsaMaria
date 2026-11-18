@@ -15,9 +15,8 @@
         </Style>
     </UserControl.Resources>
 
-    <!-- Ganancia de lo vendido: precio de venta menos el costo de cada producto. Lo pagado a proveedores se muestra
-         aparte (no se resta), y los gastos de la Caja (luz, internet...) no se cuentan. -->
-    <Grid Background="#25282C" Margin="20">
+    <!-- Ganancia de lo vendido: precio de venta menos el costo de cada producto -->
+    <Grid Background="#25282C" Margin="16,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -40,20 +39,22 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="Desde" Style="{StaticResource EtiquetaCampo}"/>
-                <DatePicker x:Name="DpDesde" Height="40" SelectedDateChanged="Filtro_Cambio"/>
+                <DatePicker x:Name="DpDesde" Height="36" SelectedDateChanged="Filtro_Cambio"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
                 <TextBlock Text="Hasta" Style="{StaticResource EtiquetaCampo}"/>
-                <DatePicker x:Name="DpHasta" Height="40" SelectedDateChanged="Filtro_Cambio"/>
+                <DatePicker x:Name="DpHasta" Height="36" SelectedDateChanged="Filtro_Cambio"/>
             </StackPanel>
             <StackPanel Grid.Column="4">
                 <TextBlock Text="Categoría" Style="{StaticResource EtiquetaCampo}"/>
-                <ComboBox x:Name="CmbCategoria" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio"/>
+                <ComboBox x:Name="CmbCategoria" Height="36" FontSize="14" SelectionChanged="Filtro_Cambio"/>
             </StackPanel>
             <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Bottom">
-                <Button Content="Este mes" Style="{StaticResource BotonFila}" Height="40" Margin="0,0,8,0"
+                <Button Content="Hoy" Style="{StaticResource BotonFila}" Height="36" Margin="0,0,8,0"
+                        Foreground="#8FB3A6" BorderBrush="#8FB3A6" Click="BtnHoy_Click"/>
+                <Button Content="Este mes" Style="{StaticResource BotonFila}" Height="36" Margin="0,0,8,0"
                         Foreground="#8FB3A6" BorderBrush="#8FB3A6" Click="BtnEsteMes_Click"/>
-                <Button Content="Mes pasado" Style="{StaticResource BotonFila}" Height="40"
+                <Button Content="Mes pasado" Style="{StaticResource BotonFila}" Height="36"
                         Foreground="#8FB3A6" BorderBrush="#8FB3A6" Click="BtnMesPasado_Click"/>
             </StackPanel>
         </Grid>
@@ -61,8 +62,6 @@
         <!-- Tarjetas -->
         <Grid Grid.Row="2" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="*"/>
@@ -86,14 +85,6 @@
                     <TextBlock Text="Ganancia" Style="{StaticResource Etiqueta}"/>
                     <TextBlock x:Name="TxtGanancia" Style="{StaticResource Numero}" Foreground="#A8C08A"/>
                     <TextBlock x:Name="TxtMargen" Style="{StaticResource Etiqueta}"/>
-                </StackPanel>
-            </Border>
-            <!-- Informativa: lo pagado a proveedores en el período (no se resta de la ganancia) -->
-            <Border Grid.Column="6" Style="{StaticResource Tarjeta}">
-                <StackPanel>
-                    <TextBlock Text="Pagado a proveedores" Style="{StaticResource Etiqueta}"/>
-                    <TextBlock x:Name="TxtProveedores" Style="{StaticResource Numero}" Foreground="#D9C27E"/>
-                    <TextBlock x:Name="TxtProveedoresNota" Style="{StaticResource Etiqueta}" FontSize="11" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
         </Grid>
@@ -130,6 +121,7 @@
                         <DataGridTextColumn Header="Costo" Binding="{Binding Costo, StringFormat=\{0:C\}}" Width="115"/>
                         <DataGridTextColumn Header="Ganancia" Binding="{Binding Ganancia, StringFormat=\{0:C\}}" Width="115"/>
                         <DataGridTextColumn Header="Margen" Binding="{Binding MargenTexto}" SortMemberPath="Margen" Width="80"/>
+                        <DataGridTextColumn Header="Stock actual" Binding="{Binding StockActual}" Width="95"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <TextBlock x:Name="TxtListaVacia" Text="No hubo ventas en estas fechas."

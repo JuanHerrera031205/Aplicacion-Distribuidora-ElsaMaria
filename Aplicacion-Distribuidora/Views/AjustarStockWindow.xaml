@@ -28,7 +28,7 @@
         <StackPanel Grid.Row="1">
             <TextBlock Text="¿Qué pasó?" Style="{StaticResource EtiquetaCampo}"/>
             <!-- Tag: valor de TipoAjuste -->
-            <ComboBox x:Name="CmbTipo" Height="40" FontSize="14" SelectionChanged="CmbTipo_SelectionChanged">
+            <ComboBox x:Name="CmbTipo" Height="36" FontSize="14" SelectionChanged="CmbTipo_SelectionChanged">
                 <ComboBoxItem Content="Salió mercadería (descontar unidades)" Tag="Salida" IsSelected="True"/>
                 <ComboBoxItem Content="Entró mercadería (sumar unidades)" Tag="Entrada"/>
                 <ComboBoxItem Content="Conté el depósito (corregir al stock real)" Tag="Conteo"/>
@@ -47,7 +47,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="2">
                     <TextBlock Text="Motivo" Style="{StaticResource EtiquetaCampo}"/>
-                    <ComboBox x:Name="CmbMotivo" Height="40" FontSize="14"/>
+                    <ComboBox x:Name="CmbMotivo" Height="36" FontSize="14"/>
                 </StackPanel>
             </Grid>
 

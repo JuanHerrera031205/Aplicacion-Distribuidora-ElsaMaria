@@ -31,26 +31,17 @@ namespace Aplicacion_Distribuidora.Views
             ActualizarListaIngreso();
         }
 
-        // Vuelve a leer los productos y proveedores sin borrar lo escrito ni la lista de la compra
+        // Vuelve a leer los productos sin borrar lo escrito ni la lista de la compra
         public void Actualizar() => CargarDatos();
-
-        // Opción para comprar sin elegir proveedor
-        private static readonly Proveedor SinProveedor = new Proveedor { Id = 0, Nombre = "(Sin proveedor)" };
 
         private void CargarDatos()
         {
             // Cambiar las opciones de un ComboBox editable puede borrar lo escrito: se guarda y se repone
             string nombre = CmbNombre.Text, marca = CmbMarca.Text, categoria = CmbCategoria.Text;
-            int proveedorElegido = (CmbProveedor.SelectedItem as Proveedor)?.Id ?? 0;
             try
             {
                 using (var db = new AppDbContext())
                 {
-                    var proveedores = new List<Proveedor> { SinProveedor };
-                    proveedores.AddRange(ServicioProveedores.Activos(db));
-                    CmbProveedor.ItemsSource = proveedores;
-                    CmbProveedor.SelectedItem = proveedores.FirstOrDefault(p => p.Id == proveedorElegido) ?? SinProveedor;
-
                     _productos = db.Productos.OrderBy(p => p.Nombre).ToList();
                     CmbNombre.ItemsSource = ServicioProductos.NombresRegistrados(db);
                     CmbMarca.ItemsSource = ServicioProductos.MarcasRegistradas(db);
@@ -124,7 +115,7 @@ namespace Aplicacion_Distribuidora.Views
         {
             if (!ConversorNumeros.TryParseDecimal(TxtCosto.Text, out decimal costo) || costo <= 0)
             {
-                MessageBox.Show("Ingresá el costo por unidad (lo que le pagaste al proveedor).", "Atención",
+                MessageBox.Show("Ingresá el costo por unidad (lo que pagaste por cada una).", "Atención",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -248,15 +239,8 @@ namespace Aplicacion_Distribuidora.Views
                 return;
             }
 
-            var elegido = CmbProveedor.SelectedItem as Proveedor;
-            string pagoCon = (CmbPagoProveedor.SelectedItem as ComboBoxItem)?.Tag as string;
-            if (string.IsNullOrEmpty(pagoCon)) pagoCon = null;
             var confirmacion = new Confirmacion("Registrar compra")
-                .Dato("Proveedor", elegido?.Nombre ?? SinProveedor.Nombre)
                 .Dato("Comprobante", TxtComprobante.Text.Trim())
-                .Dato("Pago al proveedor", pagoCon == null
-                    ? "Queda debiendo (se paga después en Historial de compras)"
-                    : $"{pagoCon}: sale de la caja de hoy")
                 .Dato("Productos", $"{_ingreso.Count} producto(s), {_ingreso.Sum(i => i.Cantidad)} unidades " +
                                    $"({_ingreso.Count(i => i.CodigoExistente == null)} nuevo(s))")
                 .Lineas(_ingreso.Select(i => $"{i.Cantidad} × {i.Nombre} - {i.Marca} — costo {i.Costo:C} = {i.Subtotal:C} · venta {i.Precio:C}"))
@@ -270,14 +254,11 @@ namespace Aplicacion_Distribuidora.Views
             {
                 using (var db = new AppDbContext())
                 {
-                    var proveedor = CmbProveedor.SelectedItem as Proveedor;
-                    int? proveedorId = proveedor == null || proveedor.Id == 0 ? null : proveedor.Id;
                     var guardados = ServicioProductos.RegistrarIngreso(db, _ingreso, _vendedorActual?.Id,
-                        proveedorId, TxtComprobante.Text, pagoCon);
+                        TxtComprobante.Text);
 
                     var lineas = guardados.Select(p => $"  {p.Codigo}  {p.NombreCompleto} — stock: {p.Stock}");
-                    MessageBox.Show("Compra guardada correctamente.\n" +
-                                    (pagoCon == null ? "Quedó debiendo al proveedor.\n\n" : $"Pago al proveedor registrado en la caja ({pagoCon.ToLower()}).\n\n") +
+                    MessageBox.Show("Compra guardada correctamente.\n\n" +
                                     string.Join("\n", lineas),
                         "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
                 }

@@ -152,12 +152,65 @@ namespace Aplicacion_Distribuidora.Tests
         [Fact]
         public void NoSePuedeDarDeBajaLaPropiaCuenta()
         {
-            var admin = Crear("admin1");
-            Crear("admin2");
+            Crear("admin");
+            var otra = Crear("juan.perez");
 
             using var db = _bd.NuevoContexto();
             Assert.Contains("propia", Assert.Throws<InvalidOperationException>(
-                () => ServicioVendedores.DarDeBaja(db, admin.Id, admin.Id)).Message);
+                () => ServicioVendedores.DarDeBaja(db, otra.Id, otra.Id)).Message);
+        }
+
+        // La cuenta principal (la primera, el "admin" de la instalación) no se da de baja; las que se agregan después sí
+        [Fact]
+        public void LaCuentaPrincipalNoSePuedeDarDeBaja_LasDemasSi()
+        {
+            var admin = Crear("admin");
+            var juan = Crear("juan.perez");
+            var ana = Crear("ana.lopez");
+
+            using (var db = _bd.NuevoContexto())
+            {
+                Assert.Contains("cuenta principal", Assert.Throws<InvalidOperationException>(
+                    () => ServicioVendedores.DarDeBaja(db, admin.Id, juan.Id)).Message);
+                ServicioVendedores.DarDeBaja(db, ana.Id, juan.Id);
+                ServicioVendedores.DarDeBaja(db, juan.Id, admin.Id);
+            }
+
+            using var verificar = _bd.NuevoContexto();
+            Assert.True(verificar.Vendedores.Find(admin.Id).Activo);
+            Assert.False(verificar.Vendedores.Find(juan.Id).Activo);
+            Assert.False(verificar.Vendedores.Find(ana.Id).Activo);
+
+            // En la lista solo la principal queda marcada (para no mostrarle "Dar de baja")
+            var cuentas = ServicioVendedores.Cuentas(verificar);
+            Assert.Equal(new[] { admin.Id }, cuentas.Where(c => c.EsPrincipal).Select(c => c.Id));
+        }
+
+        // Cambiar el propio usuario: con la contraseña, sin repetir otro, y la cuenta sigue siendo la principal
+        [Fact]
+        public void CambiarUsuario_ConLaContrasenaYSinRepetir()
+        {
+            var admin = Crear("admin");
+            Crear("juan.perez");
+
+            using (var db = _bd.NuevoContexto())
+            {
+                Assert.Contains("contraseña", Assert.Throws<InvalidOperationException>(
+                    () => ServicioVendedores.CambiarUsuario(db, admin.Id, "elsa", "incorrecta")).Message);
+                Assert.Contains("Ya hay", Assert.Throws<InvalidOperationException>(
+                    () => ServicioVendedores.CambiarUsuario(db, admin.Id, "juan.perez", "clave123")).Message);
+                Assert.Contains("sin espacios", Assert.Throws<InvalidOperationException>(
+                    () => ServicioVendedores.CambiarUsuario(db, admin.Id, "elsa maria", "clave123")).Message);
+                Assert.Contains("ya es", Assert.Throws<InvalidOperationException>(
+                    () => ServicioVendedores.CambiarUsuario(db, admin.Id, "admin", "clave123")).Message);
+
+                Assert.Equal("elsa.maria", ServicioVendedores.CambiarUsuario(db, admin.Id, "  elsa.maria ", "clave123"));
+            }
+
+            using var verificar = _bd.NuevoContexto();
+            Assert.Null(ServicioVendedores.Autenticar(verificar, "admin", "clave123"));
+            Assert.NotNull(ServicioVendedores.Autenticar(verificar, "elsa.maria", "clave123"));
+            Assert.Equal(admin.Id, ServicioVendedores.IdPrincipal(verificar));
         }
 
         // Negocio familiar: no hay roles, toda cuenta nueva o modificada tiene acceso completo

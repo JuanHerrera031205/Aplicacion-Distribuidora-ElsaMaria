@@ -44,6 +44,8 @@ namespace Aplicacion_Distribuidora.Views
 
         private void Filtro_Cambio(object sender, SelectionChangedEventArgs e) => Calcular();
 
+        private void BtnHoy_Click(object sender, RoutedEventArgs e) => Elegir(DateTime.Today, DateTime.Today);
+
         private void BtnEsteMes_Click(object sender, RoutedEventArgs e)
         {
             var hoy = DateTime.Today;
@@ -91,14 +93,10 @@ namespace Aplicacion_Distribuidora.Views
             TxtCosto.Text = $"{r.Costo:C}";
             TxtGanancia.Text = $"{r.Ganancia:C}";
             TxtMargen.Text = r.Margen.HasValue ? $"{r.Margen:0.#} % de lo vendido" : "";
-            TxtProveedores.Text = categoria == null ? $"{r.PagadoProveedores:C}" : "-";
-            TxtProveedoresNota.Text = categoria == null
-                ? "Plata que salió para comprar mercadería (no se resta: ya está en el costo de lo vendido)"
-                : "Son del negocio entero: con una categoría elegida no se muestran";
 
             TxtAvisoCosto.Text = r.ProductosSinCosto == 0 ? ""
                 : $"⚠ {r.ProductosSinCosto} producto(s) se vendieron sin costo cargado (en amarillo): su ganancia aparece más alta " +
-                  "de lo real. Cargá el costo en Stock → Editar o en la próxima compra.";
+                  "de lo real. Cargá el costo en Stock → Editar (o en la próxima compra) y se completa también en estas ventas.";
             TxtAvisoCosto.Visibility = r.ProductosSinCosto == 0 ? Visibility.Collapsed : Visibility.Visible;
 
             DgProductos.ItemsSource = r.Productos;

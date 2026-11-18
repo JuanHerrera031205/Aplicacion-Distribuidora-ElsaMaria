@@ -4,37 +4,23 @@
         xmlns:vistas="clr-namespace:Aplicacion_Distribuidora.Views">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Background="#25282C" Margin="20" MaxWidth="1000">
+    <StackPanel Background="#25282C" Margin="16,12" MaxWidth="1000">
 
         <!-- Título -->
         <TextBlock Text="Registrar Compra" Style="{StaticResource TituloPantalla}"/>
 
-        <!-- 1. A quién se le compró -->
-        <Border Style="{StaticResource Tarjeta}" Margin="0,0,0,15">
+        <!-- 1. Datos de la compra -->
+        <Border Style="{StaticResource Tarjeta}" Margin="0,0,0,10">
             <StackPanel>
-                <TextBlock Text="1. Proveedor" Style="{StaticResource TituloSeccion}"/>
+                <TextBlock Text="1. Datos de la compra" Style="{StaticResource TituloSeccion}"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="2*"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="Proveedor (los proveedores se cargan en Compras → Proveedores)" Style="{StaticResource EtiquetaCampo}"/>
-                        <ComboBox x:Name="CmbProveedor" Height="40" FontSize="14" DisplayMemberPath="Nombre"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
                         <TextBlock Text="N° de factura o remito (opcional)" Style="{StaticResource EtiquetaCampo}"/>
                         <TextBox x:Name="TxtComprobante" Style="{StaticResource CampoTexto}" MaxLength="50"/>
-                    </StackPanel>
-                    <!-- Cómo se le pagó al proveedor. Si se pagó, sale de la Caja de hoy (Tag: método; vacío = queda debiendo) -->
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="Pago al proveedor" Style="{StaticResource EtiquetaCampo}"/>
-                        <ComboBox x:Name="CmbPagoProveedor" Height="40" FontSize="14">
-                            <ComboBoxItem Content="Pagada en efectivo" Tag="Efectivo" IsSelected="True"/>
-                            <ComboBoxItem Content="Pagada por transferencia" Tag="Transferencia"/>
-                            <ComboBoxItem Content="Queda debiendo" Tag=""/>
-                        </ComboBox>
                     </StackPanel>
                 </Grid>
             </StackPanel>
@@ -56,7 +42,7 @@
                         <TextBlock Text="Nombre" Style="{StaticResource EtiquetaCampo}"/>
                         <ComboBox x:Name="CmbNombre"
                                   Style="{StaticResource ComboEditable}"
-                                  Height="40" FontSize="14"
+                                  Height="36" FontSize="14"
                                   TextBoxBase.TextChanged="NombreOMarca_TextChanged"/>
                     </StackPanel>
 
@@ -64,7 +50,7 @@
                         <TextBlock Text="Marca" Style="{StaticResource EtiquetaCampo}"/>
                         <ComboBox x:Name="CmbMarca"
                                   Style="{StaticResource ComboEditable}"
-                                  Height="40" FontSize="14"
+                                  Height="36" FontSize="14"
                                   TextBoxBase.TextChanged="NombreOMarca_TextChanged"/>
                     </StackPanel>
 
@@ -72,7 +58,7 @@
                         <TextBlock Text="Categoría" Style="{StaticResource EtiquetaCampo}"/>
                         <ComboBox x:Name="CmbCategoria"
                                   Style="{StaticResource ComboEditable}"
-                                  Height="40" FontSize="14"/>
+                                  Height="36" FontSize="14"/>
                     </StackPanel>
                 </Grid>
 
@@ -85,10 +71,10 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Lo que se le pagó al proveedor por unidad: actualiza el costo del producto -->
+                    <!-- Lo que se pagó por unidad: actualiza el costo del producto -->
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="Costo por unidad" Style="{StaticResource EtiquetaCampo}"
-                                   ToolTip="Lo que le pagaste al proveedor por cada unidad. Sirve para calcular la ganancia."/>
+                                   ToolTip="Lo que pagaste por cada unidad. Sirve para calcular la ganancia."/>
                         <TextBox x:Name="TxtCosto" Style="{StaticResource CampoTexto}" KeyDown="Campo_KeyDown"
                                  MaxLength="15" vistas:FiltroEntrada.Tipo="Precio"/>
                     </StackPanel>
@@ -132,7 +118,7 @@
         </Border>
 
         <!-- 3. Lista de la compra, todavía sin guardar -->
-        <Border Style="{StaticResource Tarjeta}" Margin="0,15,0,0">
+        <Border Style="{StaticResource Tarjeta}" Margin="0,10,0,0">
             <StackPanel>
                 <TextBlock Text="3. Revisá la lista y guardá la compra" Style="{StaticResource TituloSeccion}"/>
 

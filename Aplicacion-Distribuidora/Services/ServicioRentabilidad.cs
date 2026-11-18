@@ -5,10 +5,10 @@ using Aplicacion_Distribuidora.Data;
 
 namespace Aplicacion_Distribuidora.Services
 {
-    // Ganancia de lo vendido en un período: precio de venta menos el costo que tenía cada producto cuando se vendió.
+    // Ganancia de lo vendido en un período: precio de venta menos el costo que tenía cada producto cuando se vendió
+    // (si se vendió sin costo y se cargó después, ServicioProductos.CompletarCostoDeVentas lo completa).
     // Cuentan los pedidos registrados en el período que no se cancelaron (aunque todavía no estén cobrados:
-    // lo que falta cobrar se ve en Reportes). Los gastos de la Caja (luz, internet, alquiler...) no se cuentan.
-    // Lo pagado a proveedores se muestra aparte, sin restarlo: esa mercadería ya se resta como costo al venderse.
+    // lo que falta cobrar se ve en Reportes).
     public static class ServicioRentabilidad
     {
         public static Rentabilidad Calcular(AppDbContext db, DateTime desde, DateTime hasta, string categoria = null)
@@ -25,6 +25,7 @@ namespace Aplicacion_Distribuidora.Services
                     d.Producto.Codigo,
                     Producto = d.Producto.Nombre + " - " + d.Producto.Marca,
                     d.Producto.Categoria,
+                    d.Producto.Stock,
                     d.Cantidad,
                     d.PrecioUnitario,
                     d.CostoUnitario
@@ -39,6 +40,7 @@ namespace Aplicacion_Distribuidora.Services
                     Codigo = g.First().Codigo,
                     Producto = g.First().Producto,
                     Categoria = g.First().Categoria,
+                    StockActual = g.First().Stock,
                     Unidades = g.Sum(l => l.Cantidad),
                     Ventas = g.Sum(l => l.Cantidad * l.PrecioUnitario),
                     Costo = g.Sum(l => l.Cantidad * l.CostoUnitario),
@@ -52,9 +54,7 @@ namespace Aplicacion_Distribuidora.Services
             {
                 Desde = inicio,
                 Hasta = hasta.Date,
-                Productos = productos,
-                // Los pagos son del negocio entero: con una categoría elegida no se muestran
-                PagadoProveedores = categoria == null ? ServicioCaja.PagosAProveedores(db, inicio, hasta) : 0
+                Productos = productos
             };
         }
     }
@@ -64,8 +64,6 @@ namespace Aplicacion_Distribuidora.Services
         public DateTime Desde { get; set; }
         public DateTime Hasta { get; set; }
         public List<FilaRentabilidad> Productos { get; set; } = new List<FilaRentabilidad>();
-        // Lo que se les pagó a los proveedores en el período (informativo: no se resta de la ganancia)
-        public decimal PagadoProveedores { get; set; }
 
         public decimal Ventas => Productos.Sum(p => p.Ventas);
         public decimal Costo => Productos.Sum(p => p.Costo);
@@ -82,6 +80,7 @@ namespace Aplicacion_Distribuidora.Services
         public string Codigo { get; set; }
         public string Producto { get; set; }
         public string Categoria { get; set; }
+        public int StockActual { get; set; }
         public int Unidades { get; set; }
         public decimal Ventas { get; set; }
         public decimal Costo { get; set; }

@@ -11,7 +11,7 @@
   // Dónde se guardan las copias de seguridad. Vacío: Documentos\Distribuidora Elsa María\Copias de seguridad
   "CarpetaCopias": "",
 
-  // Datos que aparecen arriba de los comprobantes, la hoja de reparto y la caja impresos
+  // Datos que aparecen arriba de los comprobantes impresos
   "NombreNegocio": "Distribuidora Elsa María",
   "DireccionNegocio": "",
   "TelefonoNegocio": ""

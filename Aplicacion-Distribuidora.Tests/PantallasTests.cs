@@ -34,11 +34,7 @@ namespace Aplicacion_Distribuidora.Tests
                 {
                     lock (Candado)
                     {
-                        if (Application.Current == null)
-                        {
-                            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                            app.InitializeComponent();
-                        }
+                        ProteccionDatosReales.CrearApp();
                     }
                     accion();
                 }
@@ -176,11 +172,11 @@ namespace Aplicacion_Distribuidora.Tests
 
                     var boton = (Button)vista.FindName("BtnVerReportes");
                     var acciones = ((Panel)boton.Parent).Children.Cast<Button>().ToList();
-                    Assert.Equal(5, acciones.Count);
+                    Assert.Equal(6, acciones.Count);
                     foreach (var accion in acciones)
                     {
                         accion.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                        Assert.True(accion.DesiredSize.Width - accion.Margin.Right <= accion.ActualWidth,
+                        Assert.True(accion.DesiredSize.Width - accion.Margin.Left - accion.Margin.Right <= accion.ActualWidth + 0.5,
                             $"\"{accion.Content}\" necesita {accion.DesiredSize.Width} y tiene {accion.ActualWidth}");
                     }
                 });
@@ -209,9 +205,28 @@ namespace Aplicacion_Distribuidora.Tests
                 Assert.Equal("📊 Stock", stock.Content);
                 Assert.Equal("GrupoClientes", Seccion("BtnListaClientes"));
                 Assert.Equal("GrupoStock", Seccion("BtnStock"));
-                Assert.Equal("GrupoPagos", Seccion("BtnCaja"));
-                Assert.Equal("GrupoCompras", Seccion("BtnProveedores"));
-                Assert.Equal("GrupoAdministracion", Seccion("BtnUsuarios"));
+                Assert.Equal("GrupoPedidos", Seccion("BtnRegistrarPago"));
+                Assert.Equal("GrupoStock", Seccion("BtnCompras"));
+                Assert.Equal("GrupoAdministracion", Seccion("BtnReportes"));
+                Assert.Equal("📈 Reportes de ventas", ((Button)principal.FindName("BtnReportes")).Content);
+                // Módulos y secciones quitados
+                Assert.Null(principal.FindName("BtnProveedores"));
+                Assert.Null(principal.FindName("BtnCaja"));
+                Assert.Null(principal.FindName("BtnVentas"));
+                Assert.Null(principal.FindName("GrupoCompras"));
+                Assert.Null(principal.FindName("GrupoPagos"));
+                // Usuarios, Copias de seguridad y Cerrar sesión están en Configuración (arriba a la derecha)
+                Assert.Equal("Configuración", ((System.Windows.Controls.Primitives.ToggleButton)principal.FindName("BtnConfiguracion")).ToolTip);
+                var menuConfiguracion = principal.FindName("MenuConfiguracion");
+                foreach (var nombre in new[] { "BtnUsuarios", "BtnCopias", "BtnCerrarSesion" })
+                {
+                    DependencyObject padre = (Button)principal.FindName(nombre);
+                    while (padre != null && padre != menuConfiguracion)
+                        padre = LogicalTreeHelper.GetParent(padre);
+                    Assert.True(padre == menuConfiguracion, $"{nombre} tiene que estar en Configuración");
+                }
+                Assert.False(((Panel)principal.FindName("GrupoAdministracion")).Children.Contains((Button)principal.FindName("BtnUsuarios")));
+                Assert.Equal("GrupoAdministracion", Seccion("BtnGanancias"));
                 Assert.Null(principal.FindName("BtnCuentasCorrientes"));
                 Assert.Null(principal.FindName("BtnConsultarStock"));
                 Assert.Equal("📦 Registrar compra", ((Button)principal.FindName("BtnRegistrarProducto")).Content);
@@ -227,9 +242,9 @@ namespace Aplicacion_Distribuidora.Tests
         [Fact]
         public void Reportes_LosSelectoresDeFechaUsanLaPlantillaOscuraYMuestranLaFecha()
         {
-            EnHiloWpf(() => Mostrar(new ReportesView(), vista =>
+            EnHiloWpf(() => Mostrar(new VentasView(), vista =>
             {
-                foreach (var nombre in new[] { "DtpDesde", "DtpHasta" })
+                foreach (var nombre in new[] { "DpDesde", "DpHasta" })
                 {
                     var selector = (DatePicker)vista.FindName(nombre);
                     var campo = (TextBox)selector.Template.FindName("PART_TextBox", selector);
@@ -258,17 +273,17 @@ namespace Aplicacion_Distribuidora.Tests
                     Assert.DoesNotContain("Forma de pago", Encabezados(vista, "DgPedidos"));
                 });
 
-                Mostrar(new ReportesView(), vista =>
+                Mostrar(new VentasView(), vista =>
                 {
-                    var encabezados = Encabezados(vista, "DgReporte");
-                    Assert.Contains("Tipo de cliente", encabezados);
-                    Assert.Contains("Método de pago", encabezados);
-                    Assert.DoesNotContain("Forma de Pago", encabezados);
+                    // La venta elegida se abre con todos sus productos
+                    var ventas = (DataGrid)vista.FindName("DgVentas");
+                    Assert.Equal(DataGridRowDetailsVisibilityMode.VisibleWhenSelected, ventas.RowDetailsVisibilityMode);
+                    Assert.NotNull(ventas.RowDetailsTemplate);
 
-                    var ordenar = ((ComboBox)vista.FindName("CmbOrdenarPor")).Items.Cast<ComboBoxItem>()
-                        .Select(i => (string)i.Content).ToList();
-                    Assert.Contains("Tipo de cliente", ordenar);
-                    Assert.Contains("Método de pago", ordenar);
+                    var encabezados = Encabezados(vista, "DgVentas");
+                    Assert.Contains("Tipo de cliente", encabezados);
+                    Assert.Contains("Pago", encabezados);
+                    Assert.DoesNotContain("Forma de Pago", encabezados);
                 });
 
                 Mostrar(new ClientesView(), vista =>
@@ -284,8 +299,8 @@ namespace Aplicacion_Distribuidora.Tests
                     DependencyObject padre = (TextBlock)vista.FindName("TxtTipoCliente");
                     while (padre is not StackPanel)
                         padre = ((FrameworkElement)padre).Parent;
-                    var etiqueta = ((StackPanel)padre).Children.OfType<TextBlock>().First();
-                    Assert.Equal("Tipo de Cliente", etiqueta.Text);
+                    // (al lado de la etiqueta va la lista de precios del cliente)
+                    Assert.Contains(Buscar<TextBlock>(padre), t => t.Text == "Tipo de Cliente");
                 });
             });
         }
@@ -523,10 +538,10 @@ namespace Aplicacion_Distribuidora.Tests
                 {
                     new RegistrarPedidoView(new Vendedor { Id = 1 }), new ConsultarEstadoPedidoView(),
                     new RegistrarClienteView(), new ClientesView(),
-                    new RegistrarProductoView(), new StockView(), new RegistrarPagoView(), new ReportesView(),
+                    new RegistrarProductoView(), new StockView(), new RegistrarPagoView(),
                     new UsuariosView(new Vendedor { Id = 1, Usuario = "admin" }),
-                    new CajaView(), new ModificarPedidoView(new Vendedor { Id = 1 }), new MovimientosStockView(),
-                    new ProveedoresView(), new ComprasView(), new RentabilidadView()
+                    new ModificarPedidoView(new Vendedor { Id = 1 }), new MovimientosStockView(),
+                    new ComprasView(), new RentabilidadView(), new VentasView()
                 };
                 foreach (var vista in vistas)
                 {
@@ -590,21 +605,51 @@ namespace Aplicacion_Distribuidora.Tests
             });
         }
 
+        // Reportes de ventas: al elegir una venta se abre debajo con todos sus productos, cantidades y precios
         [Fact]
-        public void GastoYCaja_SeAbrenYLaCajaMuestraElArqueo()
+        public void ReportesDeVentas_AlElegirUnaVentaMuestraTodosSusProductos()
         {
-            EnHiloWpf(() =>
-            {
-                MostrarVentana(new GastoWindow(DateTime.Today, null), v =>
-                    Assert.Equal(ServicioCaja.Categorias.Length, ((ComboBox)v.FindName("CmbCategoria")).Items.Count));
+            var vendedor = _bd.CrearVendedor("v");
+            var cliente = _bd.CrearCliente("Ana", "Contado");
+            var agua = _bd.CrearProducto("A1", 100, 20);
+            var soda = _bd.CrearProducto("S1", 50, 20);
+            var lineas = new List<DetallePedidoTemp>();
+            ServicioPedidos.AgregarProducto(lineas, agua, 2);
+            ServicioPedidos.AgregarProducto(lineas, soda, 3);
+            using (var db = _bd.NuevoContexto())
+                ServicioPedidos.Registrar(db, cliente.Id, vendedor.Id, "Retiro", lineas);
 
-                Mostrar(new CajaView(new Vendedor { Id = 1 }), vista =>
-                {
-                    Assert.Equal(Visibility.Visible, ((FrameworkElement)vista.FindName("PanelAbierta")).Visibility);
-                    Assert.Equal(Visibility.Collapsed, ((FrameworkElement)vista.FindName("PanelCerrada")).Visibility);
-                    Assert.Equal("Sin abrir", ((TextBlock)vista.FindName("TxtEstadoCaja")).Text);
-                });
-            });
+            EnHiloWpf(() => Mostrar(new VentasView(), vista =>
+            {
+                var tabla = (DataGrid)vista.FindName("DgVentas");
+                var venta = tabla.ItemsSource.Cast<FilaVenta>().Single();
+                Assert.Contains("y 1 más", venta.ProductosResumen);
+
+                tabla.SelectedItem = venta;
+                tabla.UpdateLayout();
+                var detalle = Buscar<System.Windows.Controls.Primitives.DataGridDetailsPresenter>(tabla).Single(d => d.Visibility == Visibility.Visible);
+                var textos = Buscar<TextBlock>(detalle).Select(t => t.Text).ToList();
+                // Un renglón por producto: código, nombre, cantidad, precio y subtotal (el formato del importe
+                // lo pone la tabla, por eso solo se miran los números)
+                Assert.Equal(new[] { "Código", "Producto", "Cantidad", "Precio", "Subtotal" }, textos.Take(5));
+                Assert.Equal(new[] { "A1", agua.NombreCompleto, "2" }, textos.Skip(5).Take(3));
+                Assert.Contains("100", textos[8]);
+                Assert.Contains("200", textos[9]);
+                Assert.Equal(new[] { "S1", soda.NombreCompleto, "3" }, textos.Skip(10).Take(3));
+                Assert.Contains("50", textos[13]);
+                Assert.Contains("150", textos[14]);
+                Assert.StartsWith("Total:", textos[15]);
+                Assert.Contains("350", textos[15]);
+
+                // Tocar otra vez la venta abierta la cierra; tocar sus productos no
+                var vistaVentas = (VentasView)vista;
+                Assert.False(vistaVentas.CerrarSiEstaAbierta(Buscar<TextBlock>(detalle).First()));
+                Assert.Same(venta, tabla.SelectedItem);
+                var celda = Buscar<DataGridCell>(tabla).First();
+                Assert.True(vistaVentas.CerrarSiEstaAbierta(celda));
+                Assert.Null(tabla.SelectedItem);
+                Assert.False(vistaVentas.CerrarSiEstaAbierta(celda));   // ya cerrada: el clic la vuelve a abrir
+            }));
         }
 
         [Fact]
@@ -773,12 +818,58 @@ namespace Aplicacion_Distribuidora.Tests
                     Assert.NotNull(principal.FindName("BtnUsuarios"));
                     Assert.Null(principal.FindName("BtnMiContrasena"));   // cambiar la contraseña está en Usuarios
 
-                    // "Cerrar sesión" es lo último del menú
+                    // "Cerrar sesión" es lo último del menú de Configuración
                     var cerrar = (Button)principal.FindName("BtnCerrarSesion");
                     var menu = (Panel)cerrar.Parent;
                     Assert.Same(cerrar, menu.Children[menu.Children.Count - 1]);
                     principal.Close();
                 }
+            });
+        }
+
+        // Configuración (arriba a la derecha): se despliega, abre Usuarios o Copias de seguridad y se vuelve a cerrar
+        [Fact]
+        public void Configuracion_AbreUsuariosYCopiasYSeCierraSola()
+        {
+            EnHiloWpf(() =>
+            {
+                var principal = new MainWindow(new Vendedor { Id = 1, Usuario = "admin", Rol = "Administrador" })
+                {
+                    Left = -20000, Top = -20000, ShowInTaskbar = false, ShowActivated = false,
+                    WindowState = WindowState.Normal, WindowStartupLocation = WindowStartupLocation.Manual
+                };
+                principal.Show();
+                principal.UpdateLayout();
+
+                var configuracion = (System.Windows.Controls.Primitives.ToggleButton)principal.FindName("BtnConfiguracion");
+                var menu = (System.Windows.Controls.Primitives.Popup)principal.FindName("MenuConfiguracion");
+                var contenido = (ContentControl)principal.FindName("ContenidoPrincipal");
+
+                // Arriba a la derecha, a la altura de la hamburguesa
+                var hamburguesa = (FrameworkElement)principal.FindName("BtnMenu");
+                var barra = (FrameworkElement)configuracion.Parent;
+                Assert.Equal(HorizontalAlignment.Right, configuracion.HorizontalAlignment);
+                Assert.Equal(hamburguesa.TranslatePoint(new Point(0, hamburguesa.ActualHeight / 2), barra).Y,
+                             configuracion.TranslatePoint(new Point(0, configuracion.ActualHeight / 2), barra).Y, 1);
+
+                Assert.False(menu.IsOpen);
+                configuracion.IsChecked = true;
+                Assert.True(menu.IsOpen);
+
+                ((Button)principal.FindName("BtnUsuarios")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.IsType<UsuariosView>(contenido.Content);
+                Assert.False(menu.IsOpen);
+                Assert.False(configuracion.IsChecked);
+
+                configuracion.IsChecked = true;
+                ((Button)principal.FindName("BtnCopias")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.IsType<CopiasSeguridadView>(contenido.Content);
+                Assert.False(menu.IsOpen);
+
+                // Al volver a un módulo del menú lateral, ese módulo queda marcado
+                ((Button)principal.FindName("BtnStock")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.IsType<StockView>(contenido.Content);
+                principal.Close();
             });
         }
 
@@ -827,13 +918,13 @@ namespace Aplicacion_Distribuidora.Tests
                     WindowState = WindowState.Normal, WindowStartupLocation = WindowStartupLocation.Manual
                 };
                 principal.Show();
-                var titulo = (System.Windows.Controls.Primitives.ToggleButton)principal.FindName("TituloPagos");
-                var grupo = (FrameworkElement)principal.FindName("GrupoPagos");
+                var titulo = (System.Windows.Controls.Primitives.ToggleButton)principal.FindName("TituloPedidos");
+                var grupo = (FrameworkElement)principal.FindName("GrupoPedidos");
                 // Lo que ocupa la sección en el menú: dónde empieza el título de la sección siguiente
-                var siguiente = (FrameworkElement)principal.FindName("TituloAdministracion");
+                var siguiente = (FrameworkElement)principal.FindName("TituloClientes");
                 double Debajo() => siguiente.TranslatePoint(new Point(0, 0), titulo).Y - titulo.ActualHeight;
                 principal.UpdateLayout();
-                Assert.Equal("PAGOS", titulo.Content);
+                Assert.Equal("PEDIDOS", titulo.Content);
                 Assert.True(titulo.IsChecked);
                 Assert.True(Debajo() > 50);
 
@@ -844,7 +935,7 @@ namespace Aplicacion_Distribuidora.Tests
                 Assert.True(Debajo() < 15, $"La sección plegada todavía ocupa {Debajo():0} de alto");
 
                 // Al abrir uno de sus módulos (por ejemplo desde el Inicio) la sección se despliega sola
-                ((Button)principal.FindName("BtnCaja")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ((Button)principal.FindName("BtnRegistrarPago")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.True(titulo.IsChecked);
                 principal.Close();
             });
@@ -997,6 +1088,9 @@ namespace Aplicacion_Distribuidora.Tests
 
             EnHiloWpf(() => Mostrar(new StockView(), vista =>
             {
+                var columnas = ((DataGrid)vista.FindName("DgProductos")).Columns;
+                Assert.Equal("Acciones", columnas.Last().Header);
+
                 var aviso = (TextBlock)vista.FindName("TxtAvisoStock");
                 Assert.Equal(Visibility.Visible, aviso.Visibility);
                 Assert.Equal("⚠ 1 sin stock y 1 con stock bajo.", aviso.Text);
@@ -1033,6 +1127,230 @@ namespace Aplicacion_Distribuidora.Tests
                 Assert.Equal(Visibility.Visible, aviso.Visibility);
                 Assert.Contains("quedan 5, mínimo 5", aviso.Text);
             }));
+        }
+
+        // ---------- Inicio: todo entra en la pantalla, sin barra para subir y bajar ----------
+
+        // Espacio del Inicio en la pantalla más chica (notebook 1366 × 768, ventana maximizada con la barra de
+        // tareas): el área de contenido mide 1366 − 250 (menú) de ancho y unos 637 de alto. Se deja un margen.
+        public const double AnchoInicio = EscalaPantalla.AnchoBase - 250;
+        public const double AltoInicio = 630;
+
+        // Un Inicio "lleno": todas las listas con sus 5 filas, nombres largos e importes grandes
+        private static ResumenInicio ResumenLleno()
+        {
+            var hoy = DateTime.Today;
+            return new ResumenInicio
+            {
+                VentasHoy = 1_234_567.89m, VentasAyer = 987_654.32m, EfectivoHoy = 834_567.89m, TransferenciaHoy = 400_000m,
+                PedidosPorPreparar = 128, PedidosEnPreparacion = 64, PedidosNuevosHoy = 32, EntregasPendientes = 256,
+                ClientesConDeuda = 512, DeudaTotal = 9_876_543.21m, ProductosStockBajo = 48, ProductosSinStock = 12,
+                PedidosRecientes = Enumerable.Range(1, ServicioInicio.FilasPorLista).Select(i => new PedidoReciente
+                {
+                    Id = 10000 + i, Cliente = "María Florencia Fernández Gutiérrez", Fecha = DateTime.Now,
+                    Total = 1_234_567.89m, Estado = "EnDistribucion", ColorEstado = "#8FAFC4"
+                }).ToList(),
+                EntregasProximas = Enumerable.Range(1, ServicioInicio.FilasPorLista).Select(i => new EntregaProxima
+                {
+                    PedidoId = 10000 + i, Cliente = "María Florencia Fernández Gutiérrez",
+                    Direccion = "Av. Presidente Néstor Kirchner 12345, Barrio San Martín", Fecha = hoy.AddDays(i - 2),
+                    Estado = "EnPreparacion", EsHoy = i == 2, Atrasada = i == 1, ColorEstado = "#D9C27E"
+                }).ToList(),
+                Tareas = new List<TareaPendiente>
+                {
+                    new TareaPendiente { Nombre = "Pedidos por preparar", Cantidad = 128 },
+                    new TareaPendiente { Nombre = "Pedidos en distribución", Cantidad = 256 },
+                    new TareaPendiente { Nombre = "Pedidos sin pagar", Cantidad = 1024 },
+                    new TareaPendiente { Nombre = "Clientes con deuda", Cantidad = 512 },
+                    new TareaPendiente { Nombre = "Productos con stock bajo", Cantidad = 48 }
+                },
+                Ventas = Enumerable.Range(0, ServicioInicio.DiasDelGrafico).Select(i => new VentaDia
+                {
+                    Dia = hoy.AddDays(i - ServicioInicio.DiasDelGrafico + 1), Importe = 1_234_567m * (i + 1) / 7,
+                    EsHoy = i == ServicioInicio.DiasDelGrafico - 1
+                }).ToList(),
+                StockBajo = Enumerable.Range(1, ServicioInicio.FilasPorLista).Select(i => new ProductoStockBajo
+                {
+                    Nombre = "Agua mineral sin gas 2,25 L - Villavicencio", Stock = i, StockMinimo = 100
+                }).ToList(),
+                MayoresDeudores = Enumerable.Range(1, ServicioInicio.FilasPorLista).Select(i => new ClienteDeudor
+                {
+                    Id = i, Nombre = "María Florencia Fernández Gutiérrez", Debe = 1_234_567.89m
+                }).ToList()
+            };
+        }
+
+        // Muestra el Inicio lleno en el espacio de la pantalla más chica (con o sin el aviso de la copia de seguridad)
+        private static void MostrarInicioLleno(bool conAvisoCopia, Action<InicioView, ScrollViewer> verificar)
+        {
+            var admin = new Vendedor { Nombre = "Admin", Apellido = "Sistema", Usuario = "admin", Rol = "Administrador" };
+            var vista = new InicioView(admin) { Width = AnchoInicio, Height = AltoInicio };
+            Mostrar(vista, v =>
+            {
+                var inicio = (InicioView)v;
+                typeof(InicioView).GetMethod("Mostrar", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                    .Invoke(inicio, new object[] { ResumenLleno() });
+                ((FrameworkElement)inicio.FindName("PanelError")).Visibility = Visibility.Collapsed;
+                ((TextBlock)inicio.FindName("TxtAvisoCopia")).Text = "⚠ Hace 365 días sin copia de seguridad.";
+                ((FrameworkElement)inicio.FindName("PanelAvisoCopia")).Visibility = conAvisoCopia ? Visibility.Visible : Visibility.Collapsed;
+                inicio.UpdateLayout();
+                verificar(inicio, Buscar<ScrollViewer>(inicio).First());
+            });
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Inicio_LlenoEntraEnLaPantallaSinBarraNiTextosCortados(bool conAvisoCopia)
+        {
+            EnHiloWpf(() => MostrarInicioLleno(conAvisoCopia, (inicio, scroll) =>
+            {
+                Assert.True(scroll.ScrollableHeight == 0,
+                    $"El Inicio mide {scroll.ExtentHeight:0} de alto y entran {scroll.ViewportHeight:0}: sobran {scroll.ScrollableHeight:0}");
+                Assert.Equal(0, scroll.ScrollableWidth);
+
+                // Ningún texto se corta ni se mete debajo de otro: cada uno entra en el lugar que tiene
+                // (los nombres largos de las listas se acortan con "…", eso sí está permitido)
+                var contenido = (FrameworkElement)inicio.FindName("PanelContenido");
+                foreach (var texto in Buscar<TextBlock>(contenido).Where(t => t.IsVisible && t.TextTrimming == TextTrimming.None
+                                                                           && t.TextWrapping == TextWrapping.NoWrap))
+                {
+                    double ancho = texto.ActualWidth;
+                    texto.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    Assert.True(texto.DesiredSize.Width - texto.Margin.Left - texto.Margin.Right <= ancho + 0.5,
+                        $"\"{texto.Text}\" necesita {texto.DesiredSize.Width:0} de ancho y tiene {ancho:0}");
+                }
+                // Los textos de varias líneas no se pasan del alto que tienen
+                foreach (var texto in Buscar<TextBlock>(contenido).Where(t => t.IsVisible && t.TextWrapping != TextWrapping.NoWrap))
+                {
+                    double alto = texto.ActualHeight;
+                    texto.Measure(new Size(texto.ActualWidth + texto.Margin.Left + texto.Margin.Right, double.PositiveInfinity));
+                    Assert.True(texto.DesiredSize.Height - texto.Margin.Top - texto.Margin.Bottom <= alto + 0.5,
+                        $"\"{texto.Text}\" necesita {texto.DesiredSize.Height:0} de alto y tiene {alto:0}");
+                }
+                // Los botones (accesos y "Ver todos") se ven enteros
+                foreach (var boton in Buscar<Button>(inicio).Where(b => b.IsVisible))
+                {
+                    double ancho = boton.ActualWidth;
+                    boton.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    Assert.True(boton.DesiredSize.Width - boton.Margin.Left - boton.Margin.Right <= ancho + 0.5,
+                        $"\"{boton.Content}\" necesita {boton.DesiredSize.Width:0} y tiene {ancho:0}");
+                }
+            }));
+        }
+
+        // ---------- Todas las pantallas del menú en la notebook (1366 × 768) ----------
+
+        private static UserControl CrearPantalla(string nombre) => nombre switch
+        {
+            "RegistrarPedido" => new RegistrarPedidoView(new Vendedor { Id = 1 }),
+            "ModificarPedido" => new ModificarPedidoView(new Vendedor { Id = 1 }),
+            "EstadoPedidos" => new ConsultarEstadoPedidoView(),
+            "RegistrarPago" => new RegistrarPagoView(),
+            "RegistrarCliente" => new RegistrarClienteView(),
+            "Clientes" => new ClientesView(),
+            "RegistrarCompra" => new RegistrarProductoView(),
+            "Stock" => new StockView(),
+            "Movimientos" => new MovimientosStockView(),
+            "Compras" => new ComprasView(),
+            "ReportesDeVentas" => new VentasView(),
+            "Ganancias" => new RentabilidadView(),
+            "Usuarios" => new UsuariosView(new Vendedor { Id = 1, Usuario = "admin" }),
+            "Copias" => new CopiasSeguridadView(),
+            _ => throw new ArgumentException(nombre)
+        };
+
+        // Textos que no entran en su lugar (sin contar el contenido de las celdas de las tablas,
+        // que se acorta con "…" o se ve al ensanchar la columna)
+        private static List<string> TextosCortados(FrameworkElement raiz)
+        {
+            var cortados = new List<string>();
+            foreach (var texto in Buscar<TextBlock>(raiz).Where(t => t.IsVisible && t.TextTrimming == TextTrimming.None
+                                                                    && t.TextWrapping == TextWrapping.NoWrap && t.Text.Length > 0))
+            {
+                DependencyObject padre = texto;
+                bool enCelda = false;
+                while (padre != null && padre != raiz)
+                {
+                    if (padre is DataGridCell || padre is ComboBox || padre is DatePicker) { enCelda = true; break; }
+                    padre = System.Windows.Media.VisualTreeHelper.GetParent(padre);
+                }
+                if (enCelda)
+                    continue;
+                double ancho = texto.ActualWidth;
+                texto.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                double necesita = texto.DesiredSize.Width - texto.Margin.Left - texto.Margin.Right;
+                if (necesita > ancho + 0.5)
+                    cortados.Add($"\"{texto.Text}\" ({necesita:0} > {ancho:0})");
+            }
+            return cortados;
+        }
+
+        [Theory]
+        [InlineData("RegistrarPedido")]
+        [InlineData("ModificarPedido")]
+        [InlineData("EstadoPedidos")]
+        [InlineData("RegistrarPago")]
+        [InlineData("RegistrarCliente")]
+        [InlineData("Clientes")]
+        [InlineData("RegistrarCompra")]
+        [InlineData("Stock")]
+        [InlineData("Movimientos")]
+        [InlineData("Compras")]
+        [InlineData("ReportesDeVentas")]
+        [InlineData("Ganancias")]
+        [InlineData("Usuarios")]
+        [InlineData("Copias")]
+        public void Pantalla_EnLaNotebookNoCortaTextos(string nombre)
+        {
+            EnHiloWpf(() =>
+            {
+                var vista = CrearPantalla(nombre);
+                vista.Width = AnchoInicio;
+                vista.Height = AltoInicio;
+                Mostrar(vista, v =>
+                {
+                    var cortados = TextosCortados(v);
+                    Assert.True(cortados.Count == 0, $"{nombre}: " + string.Join("; ", cortados));
+                });
+            });
+        }
+
+        // Los formularios y las pantallas con tablas entran sin barra para subir y bajar
+        [Theory]
+        [InlineData("RegistrarPedido")]
+        [InlineData("ModificarPedido")]
+        [InlineData("EstadoPedidos")]
+        [InlineData("RegistrarPago")]
+        [InlineData("RegistrarCliente")]
+        [InlineData("Clientes")]
+        [InlineData("RegistrarCompra")]
+        [InlineData("Stock")]
+        [InlineData("Movimientos")]
+        [InlineData("Compras")]
+        [InlineData("ReportesDeVentas")]
+        [InlineData("Ganancias")]
+        [InlineData("Copias")]
+        public void Pantalla_EnLaNotebookEntraSinBarra(string nombre)
+        {
+            EnHiloWpf(() =>
+            {
+                var vista = CrearPantalla(nombre);
+                vista.Width = AnchoInicio;
+                vista.Height = AltoInicio;
+                Mostrar(vista, v =>
+                {
+                    // Registrar pedido con un cliente de contado: también se ve "Cobro"
+                    if (v.FindName("PanelCobro") is FrameworkElement cobro)
+                    {
+                        cobro.Visibility = Visibility.Visible;
+                        v.UpdateLayout();
+                    }
+                    if (v.Content is ScrollViewer scroll)
+                        Assert.True(scroll.ScrollableHeight == 0,
+                            $"{nombre} mide {scroll.ExtentHeight:0} de alto y entran {scroll.ViewportHeight:0}: sobran {scroll.ScrollableHeight:0}");
+                });
+            });
         }
     }
 }

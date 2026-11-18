@@ -15,7 +15,7 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#CFCAC1"/>
             <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Height" Value="36"/>
+            <Setter Property="Height" Value="34"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -120,6 +120,52 @@
                            FontSize="16"
                            VerticalAlignment="Center"/>
             </StackPanel>
+
+            <!-- Configuración: Usuarios, Copias de seguridad y Cerrar sesión, en un menú que se despliega hacia abajo -->
+            <ToggleButton x:Name="BtnConfiguracion" HorizontalAlignment="Right" VerticalAlignment="Center"
+                          Height="40" Margin="0,0,12,0" Cursor="Hand" Focusable="False"
+                          ToolTip="Configuración">
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Fondo" Background="Transparent" CornerRadius="6" Padding="12,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="⚙" FontSize="18" Foreground="#CFCAC1" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="Configuración" FontSize="14" Foreground="#CFCAC1" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="Flecha" Text="  ▾" FontSize="12" Foreground="#8A867E" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fondo" Property="Background" Value="#3B4047"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Fondo" Property="Background" Value="#3B4047"/>
+                                <Setter TargetName="Flecha" Property="Text" Value="  ▴"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </ToggleButton.Template>
+            </ToggleButton>
+            <Popup x:Name="MenuConfiguracion"
+                   PlacementTarget="{Binding ElementName=BtnConfiguracion}" Placement="Bottom"
+                   HorizontalOffset="-90" VerticalOffset="6"
+                   IsOpen="{Binding IsChecked, ElementName=BtnConfiguracion, Mode=TwoWay}"
+                   StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
+                   Opened="MenuConfiguracion_Opened" Closed="MenuConfiguracion_Closed">
+                <Border Background="#1F2124" BorderBrush="#3B4047" BorderThickness="1" CornerRadius="8"
+                        Padding="0,8" Width="240">
+                    <StackPanel>
+                        <Button x:Name="BtnUsuarios" Content="🔐 Usuarios"
+                                Style="{StaticResource BotonMenu}" Click="BtnUsuarios_Click"/>
+                        <Button x:Name="BtnCopias" Content="💾 Copias de seguridad"
+                                Style="{StaticResource BotonMenu}" Click="BtnCopias_Click"/>
+                        <!-- Volver al inicio de sesión (por ejemplo, para que entre otra persona) -->
+                        <Border Height="1" Background="#30343A" Margin="20,8,20,8"/>
+                        <Button x:Name="BtnCerrarSesion" Content="🚪 Cerrar sesión"
+                                Style="{StaticResource BotonMenu}" Click="BtnCerrarSesion_Click"/>
+                    </StackPanel>
+                </Border>
+            </Popup>
         </Grid>
 
         <!-- Menú lateral: se oculta y se vuelve a mostrar con la hamburguesa (ancho animado) -->
@@ -129,10 +175,17 @@
                       Background="#1F2124"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,10,0,10" Width="250">
+            <StackPanel Margin="0,4,0,10" Width="250">
 
-                <Button x:Name="BtnInicio" Content="🏠 Inicio" Margin="0,5,0,0"
-                        Style="{StaticResource BotonMenu}" Click="BtnInicio_Click"/>
+                <ToggleButton x:Name="TituloInicio" Content="INICIO" Tag="GrupoInicio" Style="{StaticResource TituloDesplegable}"
+                              Click="TituloSeccion_Click"/>
+                <StackPanel x:Name="GrupoInicio">
+                    <StackPanel.LayoutTransform>
+                        <ScaleTransform ScaleY="1"/>
+                    </StackPanel.LayoutTransform>
+                    <Button x:Name="BtnInicio" Content="🏠 Inicio"
+                            Style="{StaticResource BotonMenu}" Click="BtnInicio_Click"/>
+                </StackPanel>
 
                 <ToggleButton x:Name="TituloPedidos" Content="PEDIDOS" Tag="GrupoPedidos" Style="{StaticResource TituloDesplegable}"
                               Click="TituloSeccion_Click"/>
@@ -142,6 +195,9 @@
                     </StackPanel.LayoutTransform>
                     <Button x:Name="BtnRegistrarPedido" Content="📋 Registrar pedido"
                             Style="{StaticResource BotonMenu}" Click="BtnRegistrarPedido_Click"/>
+                    <!-- Cobrar un pedido (o una parte) -->
+                    <Button x:Name="BtnRegistrarPago" Content="💰 Registrar pago"
+                            Style="{StaticResource BotonMenu}" Click="BtnRegistrarPago_Click"/>
                     <!-- Agregar o quitar productos de un pedido que todavía no salió -->
                     <Button x:Name="BtnModificarPedido" Content="✏️ Modificar pedido"
                             Style="{StaticResource BotonMenu}" Click="BtnModificarPedido_Click"/>
@@ -177,32 +233,9 @@
                     <!-- Historial: ventas, ingresos, ajustes, modificaciones y cancelaciones -->
                     <Button x:Name="BtnMovimientos" Content="📜 Movimientos de stock"
                             Style="{StaticResource BotonMenu}" Click="BtnMovimientos_Click"/>
-                </StackPanel>
-
-                <ToggleButton x:Name="TituloCompras" Content="COMPRAS" Tag="GrupoCompras" Style="{StaticResource TituloDesplegable}"
-                              Click="TituloSeccion_Click"/>
-                <StackPanel x:Name="GrupoCompras">
-                    <StackPanel.LayoutTransform>
-                        <ScaleTransform ScaleY="1"/>
-                    </StackPanel.LayoutTransform>
-                    <Button x:Name="BtnProveedores" Content="🏭 Proveedores"
-                            Style="{StaticResource BotonMenu}" Click="BtnProveedores_Click"/>
+                    <!-- Qué se compró, cuándo y a qué costo -->
                     <Button x:Name="BtnCompras" Content="🧾 Historial de compras"
                             Style="{StaticResource BotonMenu}" Click="BtnCompras_Click"/>
-                </StackPanel>
-
-                <ToggleButton x:Name="TituloPagos" Content="PAGOS" Tag="GrupoPagos" Style="{StaticResource TituloDesplegable}"
-                              Click="TituloSeccion_Click"/>
-                <StackPanel x:Name="GrupoPagos">
-                    <StackPanel.LayoutTransform>
-                        <ScaleTransform ScaleY="1"/>
-                    </StackPanel.LayoutTransform>
-                    <Button x:Name="BtnRegistrarPago" Content="💰 Registrar pago"
-                            Style="{StaticResource BotonMenu}" Click="BtnRegistrarPago_Click"/>
-                    <Button x:Name="BtnCaja" Content="💵 Caja del día"
-                            Style="{StaticResource BotonMenu}" Click="BtnCaja_Click"/>
-                    <Button x:Name="BtnVentas" Content="🛒 Registro de ventas"
-                            Style="{StaticResource BotonMenu}" Click="BtnVentas_Click"/>
                 </StackPanel>
 
                 <StackPanel x:Name="SeccionAdministracion">
@@ -212,21 +245,13 @@
                         <StackPanel.LayoutTransform>
                             <ScaleTransform ScaleY="1"/>
                         </StackPanel.LayoutTransform>
-                        <Button x:Name="BtnReportes" Content="📈 Reportes"
+                        <!-- Todas las ventas: estado, pago (efectivo / transferencia) y productos -->
+                        <Button x:Name="BtnReportes" Content="📈 Reportes de ventas"
                                 Style="{StaticResource BotonMenu}" Click="BtnReportes_Click"/>
                         <Button x:Name="BtnGanancias" Content="💹 Ganancias"
                                 Style="{StaticResource BotonMenu}" Click="BtnGanancias_Click"/>
-                        <Button x:Name="BtnUsuarios" Content="🔐 Usuarios"
-                                Style="{StaticResource BotonMenu}" Click="BtnUsuarios_Click"/>
-                        <Button x:Name="BtnCopias" Content="💾 Copias de seguridad"
-                                Style="{StaticResource BotonMenu}" Click="BtnCopias_Click"/>
                     </StackPanel>
                 </StackPanel>
-
-                <!-- Al final del menú: volver al inicio de sesión (por ejemplo, para que entre otra persona) -->
-                <Border Height="1" Background="#30343A" Margin="20,14,20,8"/>
-                <Button x:Name="BtnCerrarSesion" Content="🚪 Cerrar sesión"
-                        Style="{StaticResource BotonMenu}" Click="BtnCerrarSesion_Click"/>
 
             </StackPanel>
         </ScrollViewer>

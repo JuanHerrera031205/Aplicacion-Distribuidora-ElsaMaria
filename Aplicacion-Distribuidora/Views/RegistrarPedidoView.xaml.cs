@@ -54,7 +54,7 @@ namespace Aplicacion_Distribuidora.Views
                                       $"({ServicioClientes.PrefijoAnonimo}…) que queda guardado con la venta. Precio minorista.";
                 TxtInfoCliente.Visibility = Visibility.Visible;
                 MostrarTipoCliente("Contado");
-                TxtListaPrecios.Text = "Lista de precios: minorista.";
+                TxtListaPrecios.Text = "Lista: minorista";
             }
             else
             {
@@ -203,10 +203,14 @@ namespace Aplicacion_Distribuidora.Views
             // Un cliente no registrado no puede quedar debiendo: tiene que elegir cómo paga
             ItemCobroDespues.Visibility = EsAnonimo ? Visibility.Collapsed : Visibility.Visible;
             CmbCobro.SelectedIndex = EsAnonimo ? 1 : 0;
+            MostrarDireccionEntrega();
 
+            // Corto, al lado del título "Tipo de cliente"; la explicación, al pasar el mouse
             TxtListaPrecios.Text = tipo == null ? ""
-                : ClienteMayorista ? "Lista de precios: mayorista."
-                : "Lista de precios: minorista (los productos con precio por cantidad bajan solos al llegar a esa cantidad).";
+                : ClienteMayorista ? "Lista: mayorista"
+                : "Lista: minorista";
+            TxtListaPrecios.ToolTip = tipo == null || ClienteMayorista ? null
+                : "Los productos con precio por cantidad bajan solos al llegar a esa cantidad.";
         }
 
         private void MostrarSugerencias(List<Cliente> clientes)
@@ -363,6 +367,25 @@ namespace Aplicacion_Distribuidora.Views
             TxtAvisoStock.Visibility = bajos.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
+        private bool EsEnvio => (CmbTipoEntrega.SelectedItem as ComboBoxItem)?.Tag as string == "Envio";
+
+        // La dirección de entrega solo se puede escribir en los envíos (es opcional)
+        private void CmbTipoEntrega_SelectionChanged(object sender, SelectionChangedEventArgs e) => MostrarDireccionEntrega();
+
+        private void MostrarDireccionEntrega()
+        {
+            if (TxtDireccionEntrega == null)
+                return;
+            TxtDireccionEntrega.IsEnabled = EsEnvio;
+            if (!EsEnvio)
+                TxtDireccionEntrega.Text = "";
+            TxtAyudaDireccion.Text = !EsEnvio
+                ? "Elegí \"Envío\" para cargar una dirección"
+                : !EsAnonimo && !string.IsNullOrWhiteSpace(_clienteSeleccionado?.Direccion)
+                    ? $"Si la dejás vacía se lleva a: {_clienteSeleccionado.Direccion}"
+                    : "Adónde se lleva el pedido (opcional)";
+        }
+
         private void BtnConfirmar_Click(object sender, RoutedEventArgs e)
         {
             bool anonimo = EsAnonimo;
@@ -412,6 +435,7 @@ namespace Aplicacion_Distribuidora.Views
                 .Dato("Tipo de cliente", TextoPantalla.Mostrar(anonimo ? "Contado" : _clienteSeleccionado.FormaDePago))
                 .Dato("Lista de precios", anonimo ? ListasPrecios.Minorista : _clienteSeleccionado.ListaPrecios)
                 .Dato("Entrega", $"{(CmbTipoEntrega.SelectedItem as ComboBoxItem)?.Content} · {entrega:dddd dd/MM/yyyy}")
+                .Dato("Dirección de entrega", EsEnvio ? TxtDireccionEntrega.Text.Trim() : null)
                 .Dato("Productos", $"{_detalles.Count} producto(s), {_detalles.Sum(d => d.Cantidad)} unidades")
                 .Dato("Cobro", string.IsNullOrEmpty(cobro)
                     ? (_clienteSeleccionado.FormaDePago == "CuentaCorriente" ? "Se suma a su cuenta corriente" : "Se cobra después")
@@ -430,17 +454,19 @@ namespace Aplicacion_Distribuidora.Views
                 {
                     string cobrarCon = cobro;
                     string tipoEntrega = (string)(CmbTipoEntrega.SelectedItem as ComboBoxItem).Tag;
+                    string direccion = EsEnvio ? TxtDireccionEntrega.Text : null;
 
                     var pedido = anonimo
                         ? ServicioPedidos.RegistrarAnonimo(db, _vendedorActual.Id, tipoEntrega, _detalles, cobrarCon,
-                            DpFechaEntrega.SelectedDate ?? DateTime.Today)
+                            DpFechaEntrega.SelectedDate ?? DateTime.Today, direccion)
                         : ServicioPedidos.Registrar(db,
                             _clienteSeleccionado.Id,
                             _vendedorActual.Id,
                             tipoEntrega,
                             _detalles,
                             string.IsNullOrEmpty(cobrarCon) ? null : cobrarCon,
-                            DpFechaEntrega.SelectedDate ?? DateTime.Today);
+                            DpFechaEntrega.SelectedDate ?? DateTime.Today,
+                            direccion);
 
                     string codigo = anonimo ? db.Clientes.Find(pedido.ClienteId)?.Codigo : null;
                     MessageBox.Show($"Pedido registrado correctamente. N° de Pedido: {pedido.Id}" +
@@ -478,6 +504,7 @@ namespace Aplicacion_Distribuidora.Views
             TxtInfoCliente.Visibility = Visibility.Collapsed;
             MostrarTipoCliente(null);
             CmbTipoEntrega.SelectedItem = null;
+            MostrarDireccionEntrega();
             DpFechaEntrega.SelectedDate = DateTime.Today;
             CmbProductos.SelectedItem = null;
             TxtCantidad.Text = "1";

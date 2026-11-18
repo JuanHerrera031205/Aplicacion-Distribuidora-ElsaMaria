@@ -5,11 +5,11 @@ using Xunit;
 namespace Aplicacion_Distribuidora.Tests
 {
     [Collection("BaseDeDatos")]
-    public class CajaTests
+    public class CobradoDelDiaTests
     {
         private readonly BaseDeDatosPruebas _bd;
 
-        public CajaTests(BaseDeDatosPruebas bd)
+        public CobradoDelDiaTests(BaseDeDatosPruebas bd)
         {
             _bd = bd;
             _bd.Limpiar();
@@ -36,7 +36,7 @@ namespace Aplicacion_Distribuidora.Tests
         }
 
         [Fact]
-        public void Caja_SeparaPorMetodoYDescuentaLasDevolucionesDelDiaEnQueSeDevolvieron()
+        public void Cobrado_SeparaPorMetodoYDescuentaLasDevolucionesDelDiaEnQueSeDevolvieron()
         {
             var vendedor = _bd.CrearVendedor("v");
             var cliente = _bd.CrearCliente("Ana", "Contado");
@@ -62,21 +62,15 @@ namespace Aplicacion_Distribuidora.Tests
 
             using var verificar = _bd.NuevoContexto();
 
-            var cajaLunes = CajaDelDia.Armar(verificar, lunes);
-            Assert.Equal(240, cajaLunes.Cobrado("Efectivo"));        // 100 + 40 + 100 (el que después se devolvió)
-            Assert.Equal(100, cajaLunes.Cobrado("Transferencia"));
-            Assert.Equal(0, cajaLunes.Devuelto());
-            Assert.Equal(340, cajaLunes.Neto());
-            Assert.Equal(4, cajaLunes.Movimientos.Count);
+            Assert.Equal(240, ServicioInicio.CobradoDelDia(verificar, lunes, "Efectivo"));     // 100 + 40 + 100 (el que después se devolvió)
+            Assert.Equal(100, ServicioInicio.CobradoDelDia(verificar, lunes, "Transferencia"));
+            Assert.Equal(340, ServicioInicio.CobradoDelDia(verificar, lunes));
 
-            var cajaMartes = CajaDelDia.Armar(verificar, lunes.AddDays(1));
-            var devolucion = Assert.Single(cajaMartes.Movimientos);
-            Assert.Equal("Devolución", devolucion.Tipo);
-            Assert.Equal(-100, devolucion.Importe);
-            Assert.Equal(-100, cajaMartes.Neto("Efectivo"));         // salió efectivo de la caja
-            Assert.Equal("Ana Prueba", devolucion.Cliente);
+            // El martes se devolvió el efectivo del pedido cancelado
+            Assert.Equal(-100, ServicioInicio.CobradoDelDia(verificar, lunes.AddDays(1), "Efectivo"));
+            Assert.Equal(0, ServicioInicio.CobradoDelDia(verificar, lunes.AddDays(1), "Transferencia"));
 
-            Assert.Empty(CajaDelDia.Armar(verificar, lunes.AddDays(2)).Movimientos);
+            Assert.Equal(0, ServicioInicio.CobradoDelDia(verificar, lunes.AddDays(2)));
         }
     }
 

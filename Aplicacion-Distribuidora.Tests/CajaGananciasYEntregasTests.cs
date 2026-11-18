@@ -7,139 +7,7 @@ using Xunit;
 
 namespace Aplicacion_Distribuidora.Tests
 {
-    // Gastos, apertura y cierre de caja
-    [Collection("BaseDeDatos")]
-    public class ArqueoDeCajaTests
-    {
-        private readonly BaseDeDatosPruebas _bd;
-
-        public ArqueoDeCajaTests(BaseDeDatosPruebas bd)
-        {
-            _bd = bd;
-            _bd.Limpiar();
-        }
-
-        private void Cobro(decimal importe, string metodo)
-        {
-            var vendedor = _bd.CrearVendedor("v" + Guid.NewGuid().ToString("N")[..8]);
-            var cliente = _bd.CrearCliente("Ana", "Contado");
-            var producto = _bd.CrearProducto("P" + Guid.NewGuid().ToString("N")[..8], importe, 10);
-            var lineas = new List<DetallePedidoTemp>();
-            ServicioPedidos.AgregarProducto(lineas, producto, 1);
-            using var db = _bd.NuevoContexto();
-            ServicioPedidos.Registrar(db, cliente.Id, vendedor.Id, "Retiro", lineas, metodo);
-        }
-
-        private static DatosGasto Gasto(decimal importe, string metodo = "Efectivo", string categoria = "Alquiler") =>
-            new DatosGasto { Dia = DateTime.Today, Categoria = categoria, Importe = importe, MetodoPago = metodo };
-
-        [Fact]
-        public void LosGastosSeRestanDelSaldoPeroNoDeLasVentas()
-        {
-            Cobro(1000, "Efectivo");
-            Cobro(500, "Transferencia");
-            using (var db = _bd.NuevoContexto())
-            {
-                ServicioCaja.RegistrarGasto(db, Gasto(300), null);
-                ServicioCaja.RegistrarGasto(db, Gasto(100, "Transferencia", ServicioCaja.PagoProveedor), null);
-            }
-
-            using var verificar = _bd.NuevoContexto();
-            var caja = CajaDelDia.Armar(verificar, DateTime.Today);
-            Assert.Equal(1500, caja.Neto());               // ventas (lo que muestra el gráfico del Inicio)
-            Assert.Equal(400, caja.Gastado());
-            Assert.Equal(0, caja.Devuelto());
-            Assert.Equal(1100, caja.Saldo());
-            Assert.Equal(700, caja.Saldo("Efectivo"));
-            Assert.Equal(2, caja.Movimientos.Count(m => m.EsGasto));
-            Assert.All(caja.Movimientos.Where(m => m.EsGasto), m => Assert.Null(m.PedidoId));
-        }
-
-        [Fact]
-        public void Cierre_CalculaLaDiferenciaConElEfectivoInicial()
-        {
-            Cobro(1000, "Efectivo");
-            using (var db = _bd.NuevoContexto())
-            {
-                ServicioCaja.RegistrarGasto(db, Gasto(200), null);
-                ServicioCaja.Abrir(db, DateTime.Today, 5000, null);
-            }
-
-            CajaDelDia caja;
-            using (var db = _bd.NuevoContexto())
-                caja = ServicioCaja.Cerrar(db, DateTime.Today, 5750, "faltó cambio", null);
-
-            Assert.Equal(5800, caja.EfectivoEsperado);   // 5000 + 1000 - 200
-            Assert.Equal(-50, caja.Diferencia);
-            Assert.True(caja.Cerrada);
-            Assert.Equal("faltó cambio", caja.Apertura.Observacion);
-
-            // Cerrada: no se cargan gastos ni se vuelve a cerrar
-            using (var db = _bd.NuevoContexto())
-            {
-                Assert.Contains("cerrada", Assert.Throws<InvalidOperationException>(() => ServicioCaja.RegistrarGasto(db, Gasto(10), null)).Message);
-                Assert.Throws<InvalidOperationException>(() => ServicioCaja.Cerrar(db, DateTime.Today, 1, "", null));
-                ServicioCaja.Reabrir(db, DateTime.Today);
-                ServicioCaja.RegistrarGasto(db, Gasto(10), null);
-            }
-
-            using var verificar = _bd.NuevoContexto();
-            Assert.False(CajaDelDia.Armar(verificar, DateTime.Today).Cerrada);
-        }
-
-        [Fact]
-        public void ElEfectivoInicialSugeridoEsLoQueSeContoAlCerrarElDiaAnterior()
-        {
-            var ayer = DateTime.Today.AddDays(-1);
-            using (var db = _bd.NuevoContexto())
-            {
-                Assert.Equal(0, ServicioCaja.EfectivoInicialSugerido(db, DateTime.Today));
-                ServicioCaja.Abrir(db, ayer, 1000, null);
-                ServicioCaja.Cerrar(db, ayer, 3200, "", null);
-                Assert.Equal(3200, ServicioCaja.EfectivoInicialSugerido(db, DateTime.Today));
-
-                // Cerrar sin haber abierto: se abre sola con lo sugerido
-                var hoy = ServicioCaja.Cerrar(db, DateTime.Today, 3200, "", null);
-                Assert.Equal(3200, hoy.EfectivoInicial);
-                Assert.Equal(0, hoy.Diferencia);
-            }
-        }
-
-        [Theory]
-        [InlineData("", 100, "Efectivo")]            // sin categoría
-        [InlineData("Otro", 100, "Efectivo")]        // "Otro" sin descripción
-        [InlineData("Alquiler", 0, "Efectivo")]      // sin importe
-        [InlineData("Alquiler", 100, "Cheque")]      // método desconocido
-        public void Gasto_DatosInvalidos(string categoria, decimal importe, string metodo)
-        {
-            using var db = _bd.NuevoContexto();
-            Assert.Throws<InvalidOperationException>(() =>
-                ServicioCaja.RegistrarGasto(db, new DatosGasto { Categoria = categoria, Importe = importe, MetodoPago = metodo }, null));
-            Assert.Empty(db.Gastos);
-        }
-
-        [Fact]
-        public void GastoDeUnDiaAnterior_QuedaEnEseDiaYSePuedeEliminar()
-        {
-            var ayer = DateTime.Today.AddDays(-1);
-            Gasto gasto;
-            using (var db = _bd.NuevoContexto())
-                gasto = ServicioCaja.RegistrarGasto(db,
-                    new DatosGasto { Dia = ayer, Categoria = "Otro", Descripcion = "Cerrajero", Importe = 900, MetodoPago = "Efectivo" }, null);
-
-            using (var db = _bd.NuevoContexto())
-            {
-                Assert.Equal(900, CajaDelDia.Armar(db, ayer).Gastado());
-                Assert.Equal(0, CajaDelDia.Armar(db, DateTime.Today).Gastado());
-                Assert.Equal("Otro: Cerrajero", CajaDelDia.Armar(db, ayer).Movimientos.Single().Cliente);
-                ServicioCaja.EliminarGasto(db, gasto.Id);
-            }
-            using var verificar = _bd.NuevoContexto();
-            Assert.Empty(verificar.Gastos);
-        }
-    }
-
-    // Ganancias: venta menos costo, menos gastos del negocio
+    // Ganancias: venta menos costo
     [Collection("BaseDeDatos")]
     public class GananciasTests
     {
@@ -169,7 +37,7 @@ namespace Aplicacion_Distribuidora.Tests
         }
 
         [Fact]
-        public void Ganancia_PorProductoSinCanceladosYConGastos()
+        public void Ganancia_PorProductoSinCancelados()
         {
             var vendedor = _bd.CrearVendedor("v");
             var cliente = _bd.CrearCliente("Ana", "CuentaCorriente");
@@ -180,13 +48,7 @@ namespace Aplicacion_Distribuidora.Tests
             Vender(soda, 2, vendedor, cliente);
             int cancelado = Vender(agua, 10, vendedor, cliente);
             using (var db = _bd.NuevoContexto())
-            {
                 ServicioPedidos.Cancelar(db, cancelado);
-                ServicioCaja.RegistrarGasto(db, new DatosGasto { Categoria = "Alquiler", Importe = 40, MetodoPago = "Efectivo" }, null);
-                // No son gastos del negocio: no se restan
-                ServicioCaja.RegistrarGasto(db, new DatosGasto { Categoria = ServicioCaja.PagoProveedor, Importe = 999, MetodoPago = "Efectivo" }, null);
-                ServicioCaja.RegistrarGasto(db, new DatosGasto { Categoria = ServicioCaja.RetiroDueno, Importe = 999, MetodoPago = "Efectivo" }, null);
-            }
 
             using var verificar = _bd.NuevoContexto();
             var r = ServicioRentabilidad.Calcular(verificar, DateTime.Today, DateTime.Today);
@@ -195,8 +57,6 @@ namespace Aplicacion_Distribuidora.Tests
             Assert.Equal(180, r.Costo);            // 3 × 60
             Assert.Equal(220, r.Ganancia);
             Assert.Equal(55, r.Margen);
-            Assert.Equal(40, r.Gastos);
-            Assert.Equal(180, r.Resultado);
             Assert.Equal(1, r.ProductosSinCosto);
 
             var filaAgua = r.Productos.Single(p => p.ProductoId == agua.Id);
@@ -205,13 +65,94 @@ namespace Aplicacion_Distribuidora.Tests
             Assert.Equal(40, filaAgua.Margen);
             Assert.True(r.Productos.Single(p => p.ProductoId == soda.Id).SinCosto);
 
-            // Por categoría: sin gastos (son del negocio entero)
+            // Por categoría
             var otra = ServicioRentabilidad.Calcular(verificar, DateTime.Today, DateTime.Today, "Bebidas");
             Assert.Empty(otra.Productos);
-            Assert.Equal(0, otra.Gastos);
 
             // Otro período: nada
             Assert.Empty(ServicioRentabilidad.Calcular(verificar, DateTime.Today.AddDays(-10), DateTime.Today.AddDays(-5)).Productos);
+        }
+    }
+
+    // Ganancias: un producto vendido sin costo deja de aparecer "sin costo" cuando se le carga el costo después
+    [Collection("BaseDeDatos")]
+    public class CostoCargadoDespuesTests
+    {
+        private readonly BaseDeDatosPruebas _bd;
+
+        public CostoCargadoDespuesTests(BaseDeDatosPruebas bd)
+        {
+            _bd = bd;
+            _bd.Limpiar();
+        }
+
+        private void Vender(Producto producto, int cantidad)
+        {
+            var vendedor = _bd.CrearVendedor("v" + Guid.NewGuid().ToString("N")[..8]);
+            var cliente = _bd.CrearCliente("Ana", "CuentaCorriente");
+            var lineas = new List<DetallePedidoTemp>();
+            ServicioPedidos.AgregarProducto(lineas, producto, cantidad);
+            using var db = _bd.NuevoContexto();
+            ServicioPedidos.Registrar(db, cliente.Id, vendedor.Id, "Retiro", lineas);
+        }
+
+        private Rentabilidad Hoy()
+        {
+            using var db = _bd.NuevoContexto();
+            return ServicioRentabilidad.Calcular(db, DateTime.Today, DateTime.Today);
+        }
+
+        [Fact]
+        public void AlEditarElCosto_SeCompletaEnLasVentasQueNoLoTenian()
+        {
+            var agua = _bd.CrearProducto("A1", 100, 50);   // sin costo
+            Vender(agua, 3);
+            Vender(agua, 2);
+            Assert.Equal(1, Hoy().ProductosSinCosto);
+
+            using (var db = _bd.NuevoContexto())
+                ServicioProductos.Editar(db, agua.Id, new DatosProducto
+                {
+                    Nombre = agua.Nombre, Marca = agua.Marca, Categoria = agua.Categoria,
+                    Precio = 100, StockMinimo = 5, Costo = 60
+                });
+
+            var r = Hoy();
+            Assert.Equal(0, r.ProductosSinCosto);    // el aviso desaparece
+            Assert.Equal(300, r.Costo);              // 5 × 60
+            Assert.Equal(200, r.Ganancia);
+
+            // Un aumento de costo posterior no cambia lo que ya se vendió con costo
+            using (var db = _bd.NuevoContexto())
+                ServicioProductos.Editar(db, agua.Id, new DatosProducto
+                {
+                    Nombre = agua.Nombre, Marca = agua.Marca, Categoria = agua.Categoria,
+                    Precio = 100, StockMinimo = 5, Costo = 80
+                });
+            Assert.Equal(300, Hoy().Costo);
+        }
+
+        [Fact]
+        public void AlComprarConCosto_SeCompletaEnLasVentasQueNoLoTenian()
+        {
+            List<Producto> productos;
+            using (var db = _bd.NuevoContexto())
+                productos = ServicioProductos.RegistrarIngreso(db, new List<IngresoProductoTemp>
+                {
+                    new IngresoProductoTemp { Nombre = "Soda", Marca = "X", Categoria = "Otro", Precio = 50, Cantidad = 10, Costo = 0 }
+                });
+            Vender(productos.Single(), 4);
+            Assert.Equal(1, Hoy().ProductosSinCosto);
+
+            using (var db = _bd.NuevoContexto())
+                ServicioProductos.RegistrarIngreso(db, new List<IngresoProductoTemp>
+                {
+                    new IngresoProductoTemp { Nombre = "Soda", Marca = "X", Categoria = "Otro", Precio = 50, Cantidad = 6, Costo = 30 }
+                });
+
+            var r = Hoy();
+            Assert.Equal(0, r.ProductosSinCosto);
+            Assert.Equal(120, r.Costo);              // 4 × 30
         }
     }
 
@@ -264,6 +205,30 @@ namespace Aplicacion_Distribuidora.Tests
             }
             using (var db = _bd.NuevoContexto())
                 Assert.Equal(DateTime.Today.AddDays(5), db.Pedidos.Find(id).FechaEntrega);
+        }
+
+        // La dirección de entrega es opcional y solo se guarda en los envíos
+        [Theory]
+        [InlineData("Envio", "  Belgrano 450  ", "Belgrano 450")]
+        [InlineData("Envio", "   ", null)]
+        [InlineData("Envio", null, null)]
+        [InlineData("Retiro", "Belgrano 450", null)]
+        public void DireccionDeEntrega_EsOpcionalYSoloParaEnvios(string tipoEntrega, string escrita, string guardada)
+        {
+            var vendedor = _bd.CrearVendedor("v");
+            var cliente = _bd.CrearCliente("Ana", "Contado");
+            var producto = _bd.CrearProducto("A1", 100, 10);
+            var detalles = new List<DetallePedidoTemp>();
+            ServicioPedidos.AgregarProducto(detalles, producto, 1);
+            int id;
+            using (var db = _bd.NuevoContexto())
+                id = ServicioPedidos.Registrar(db, cliente.Id, vendedor.Id, tipoEntrega, detalles, direccionEntrega: escrita).Id;
+
+            using var verificar = _bd.NuevoContexto();
+            var pedido = verificar.Pedidos.Include(p => p.Cliente).Single(p => p.Id == id);
+            Assert.Equal(guardada, pedido.DireccionEntrega);
+            // Sin dirección propia, el envío va a la del cliente
+            Assert.Equal(guardada ?? cliente.Direccion, pedido.DireccionDeEnvio);
         }
 
         [Fact]

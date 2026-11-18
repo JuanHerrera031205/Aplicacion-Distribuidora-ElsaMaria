@@ -192,7 +192,8 @@ namespace Aplicacion_Distribuidora.Views
 
                     TxtCliente.Text = $"{pedido.Cliente.Nombre} {pedido.Cliente.Apellido}";
                     TxtTelefono.Text = pedido.Cliente.Telefono;
-                    TxtDireccion.Text = pedido.Cliente.Direccion;
+                    // En los envíos, adónde se lleva (la cargada en el pedido o la del cliente)
+                    TxtDireccion.Text = pedido.TipoEntrega == "Envio" ? pedido.DireccionDeEnvio : pedido.Cliente.Direccion;
                     TxtFecha.Text = pedido.Fecha.ToString("dd/MM/yyyy HH:mm");
                     TxtFechaEntrega.Text = TextoFechaEntrega(pedido.FechaEntrega, pedido.Estado);
                     TxtTipoEntrega.Text = TextoPantalla.Mostrar(pedido.TipoEntrega);
@@ -284,33 +285,6 @@ namespace Aplicacion_Distribuidora.Views
             var negocio = ServicioDocumentos.Negocio();
             VistaPreviaWindow.Mostrar(this, $"Comprobante del pedido N° {pedidoId}",
                 () => DocumentosImpresos.Comprobante(comprobante, negocio));
-        }
-
-        private void BtnHojaReparto_Click(object sender, RoutedEventArgs e)
-        {
-            List<ParadaReparto> paradas;
-            try
-            {
-                using (var db = new AppDbContext())
-                    paradas = ServicioDocumentos.HojaDeReparto(db);
-            }
-            catch (Exception ex)
-            {
-                Errores.Mostrar(ex, "preparar la hoja de reparto");
-                return;
-            }
-
-            if (paradas.Count == 0)
-            {
-                MessageBox.Show("No hay pedidos \"En distribución\". La hoja de reparto lista los pedidos que salieron a repartir.",
-                    "Hoja de reparto", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            var ahora = DateTime.Now;
-            var negocio = ServicioDocumentos.Negocio();
-            VistaPreviaWindow.Mostrar(this, $"Hoja de reparto {ahora:dd/MM/yyyy}",
-                () => DocumentosImpresos.HojaDeReparto(paradas, ahora, negocio));
         }
 
         private void BtnModificarPedido_Click(object sender, RoutedEventArgs e)

@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterOwner"
         Background="#25282C">
 
-    <!-- Vista previa de un documento antes de descargarlo como PDF (comprobante, hoja de reparto, caja) -->
+    <!-- Vista previa de un documento antes de descargarlo como PDF (por ejemplo, el comprobante de un pedido) -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

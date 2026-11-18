@@ -4,7 +4,7 @@
         xmlns:vistas="clr-namespace:Aplicacion_Distribuidora.Views">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <Grid Background="#25282C" Margin="20" MaxWidth="1000">
+    <Grid Background="#25282C" Margin="16,12" MaxWidth="1000">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -22,7 +22,7 @@
                    Margin="0,0,0,20"/>
 
         <!-- Datos del cliente -->
-        <StackPanel Grid.Row="1" Margin="0,0,0,15">
+        <StackPanel Grid.Row="1" Margin="0,0,0,10">
             <TextBlock Text="Buscar Cliente" Foreground="#CFCAC1" Margin="0,0,0,5"/>
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -31,7 +31,7 @@
                 </Grid.ColumnDefinitions>
                 <Grid Grid.Column="0" Margin="0,0,10,0">
                     <TextBox x:Name="TxtBuscarCliente"
-                             Height="40" Padding="10"
+                             Height="36" Padding="10,6"
                              FontSize="14"
                              Background="#30343A"
                              Foreground="#CFCAC1"
@@ -124,7 +124,7 @@
                 <Button x:Name="BtnBuscarCliente"
                         Grid.Column="1"
                         Content="Buscar"
-                        Height="40"
+                        Height="36"
                         FontSize="14"
                         FontWeight="Bold"
                         Background="#8FB3A6"
@@ -136,7 +136,7 @@
 
             <!-- Venta a alguien que no está registrado: se le asigna un cliente anónimo con su propio código -->
             <CheckBox x:Name="ChkAnonimo"
-                      Content="Cliente no registrado (se le asigna un código anónimo y paga en el momento)"
+                      Content="Cliente no registrado"
                       Foreground="#CFCAC1" FontSize="13" Margin="0,8,0,0"
                       Checked="ChkAnonimo_Cambio" Unchecked="ChkAnonimo_Cambio"/>
 
@@ -148,22 +148,26 @@
                        Visibility="Collapsed"/>
         </StackPanel>
 
-        <!-- Tipo de cliente y entrega -->
-        <Grid Grid.Row="2" Margin="0,0,0,15">
+        <!-- Tipo de cliente, entrega y cobro: tres columnas y dos renglones -->
+        <Grid Grid.Row="2" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Solo lectura: se completa con el tipo del cliente elegido y no se puede cambiar acá -->
+            <!-- Solo lectura: se completa con el tipo del cliente elegido y no se puede cambiar acá.
+                 Al lado del título, la lista de precios del cliente. -->
             <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                <TextBlock Text="Tipo de Cliente" Foreground="#CFCAC1" Margin="0,0,0,5"/>
-                <Border Height="40"
+                <DockPanel Margin="0,0,0,3">
+                    <TextBlock x:Name="TxtListaPrecios" DockPanel.Dock="Right" Foreground="#A9A59D" FontSize="13"/>
+                    <TextBlock Text="Tipo de Cliente" Foreground="#CFCAC1"/>
+                </DockPanel>
+                <Border Height="36"
                         Background="#2B2E33"
                         BorderBrush="#3B4047"
                         BorderThickness="1"
@@ -181,34 +185,55 @@
                 </Border>
             </StackPanel>
 
-            <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                <TextBlock Text="Tipo de Entrega" Foreground="#CFCAC1" Margin="0,0,0,5"/>
+            <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                <TextBlock Text="Tipo de Entrega" Foreground="#CFCAC1" Margin="0,0,0,3"/>
                 <ComboBox x:Name="CmbTipoEntrega"
-                          Height="40"
+                          Height="36"
                           FontSize="14"
                           Background="#30343A"
                           Foreground="#CFCAC1"
                           BorderBrush="#8FB3A6"
-                          BorderThickness="1">
+                          BorderThickness="1"
+                          SelectionChanged="CmbTipoEntrega_SelectionChanged">
                     <ComboBoxItem Content="Envío" Tag="Envio"/>
                     <ComboBoxItem Content="Retiro" Tag="Retiro"/>
                 </ComboBox>
             </StackPanel>
 
             <!-- Día en que se entrega (o lo retira el cliente). Por defecto, hoy. -->
-            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,12,10,0">
-                <TextBlock Text="Fecha de entrega" Foreground="#CFCAC1" Margin="0,0,0,5"/>
-                <DatePicker x:Name="DpFechaEntrega" Height="40"/>
+            <StackPanel Grid.Row="0" Grid.Column="2">
+                <TextBlock Text="Fecha de entrega" Foreground="#CFCAC1" Margin="0,0,0,3"/>
+                <DatePicker x:Name="DpFechaEntrega" Height="36"/>
             </StackPanel>
-            <!-- Lista de precios del cliente elegido -->
-            <TextBlock x:Name="TxtListaPrecios" Grid.Row="1" Grid.Column="1" Margin="10,12,0,0"
-                       VerticalAlignment="Bottom" Foreground="#A9A59D" FontSize="13" TextWrapping="Wrap"/>
 
             <!-- Solo para clientes de contado: si paga en el momento, el pago se registra junto con el pedido
                  (sin ir a "Registrar pago"). Tag: método de pago, o vacío si se cobra después -->
-            <StackPanel x:Name="PanelCobro" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,12,0,0" Visibility="Collapsed">
-                <TextBlock Text="Cobro" Foreground="#CFCAC1" Margin="0,0,0,5"/>
-                <ComboBox x:Name="CmbCobro" Height="40" FontSize="14">
+            <!-- Se habilita solo con "Envío". Opcional: vacía, se lleva a la dirección del cliente -->
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,10,0">
+                <TextBlock Text="Dirección de entrega (opcional)" Foreground="#CFCAC1" Margin="0,0,0,3"/>
+                <Grid>
+                    <TextBox x:Name="TxtDireccionEntrega" Style="{StaticResource CampoTexto}" MaxLength="200"
+                             IsEnabled="False"/>
+                    <TextBlock x:Name="TxtAyudaDireccion" Text="Elegí &quot;Envío&quot; para cargar una dirección"
+                               FontSize="14" Foreground="#7A766F" Margin="13,0,0,0"
+                               VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=TxtDireccionEntrega}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </StackPanel>
+
+            <StackPanel x:Name="PanelCobro" Grid.Row="1" Grid.Column="2" Margin="0,8,0,0" Visibility="Collapsed">
+                <TextBlock Text="Cobro" Foreground="#CFCAC1" Margin="0,0,0,3"/>
+                <ComboBox x:Name="CmbCobro" Height="36" FontSize="14">
                     <ComboBoxItem x:Name="ItemCobroDespues" Content="Se cobra después (en Registrar pago)" Tag="" IsSelected="True"/>
                     <ComboBoxItem Content="Paga ahora en efectivo" Tag="Efectivo"/>
                     <ComboBoxItem Content="Paga ahora por transferencia" Tag="Transferencia"/>
@@ -217,7 +242,7 @@
         </Grid>
 
         <!-- Productos -->
-        <StackPanel Grid.Row="3" Margin="0,0,0,15">
+        <StackPanel Grid.Row="3" Margin="0,0,0,10">
             <TextBlock Text="Agregar Productos" Foreground="#CFCAC1" Margin="0,0,0,5"/>
             <Grid Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
@@ -228,7 +253,7 @@
 
                 <ComboBox x:Name="CmbProductos"
                           Grid.Column="0"
-                          Height="40"
+                          Height="36"
                           FontSize="14"
                           Background="#30343A"
                           Foreground="#CFCAC1"
@@ -238,7 +263,7 @@
 
                 <TextBox x:Name="TxtCantidad"
                          Grid.Column="1"
-                         Height="40" Padding="10"
+                         Height="36" Padding="10,6"
                          FontSize="14"
                          Background="#30343A"
                          Foreground="#CFCAC1"
@@ -252,7 +277,7 @@
                 <Button x:Name="BtnAgregarProducto"
                         Grid.Column="2"
                         Content="Agregar"
-                        Height="40"
+                        Height="36"
                         FontSize="13"
                         FontWeight="Bold"
                         Background="#8FB3A6"
@@ -263,7 +288,7 @@
             </Grid>
 
             <DataGrid x:Name="DgProductosPedido"
-                      Height="200"
+                      Height="180"
                       Background="#30343A"
                       Foreground="#CFCAC1"
                       BorderBrush="#8FB3A6"

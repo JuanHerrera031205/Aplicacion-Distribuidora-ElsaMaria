@@ -4,7 +4,7 @@
 
     <!-- Lista de todos los clientes (de contado y de cuenta corriente), con lo que debe cada uno.
          Desde acá se modifican (se abre el formulario de Registrar cliente), eliminan o reactivan. -->
-    <Grid Background="#25282C" Margin="20">
+    <Grid Background="#25282C" Margin="16,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -62,7 +62,7 @@
                     </Grid>
 
                     <!-- Tag: el valor guardado en la base -->
-                    <ComboBox x:Name="CmbTipo" Grid.Column="1" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio">
+                    <ComboBox x:Name="CmbTipo" Grid.Column="1" Height="36" FontSize="14" SelectionChanged="Filtro_Cambio">
                         <ComboBoxItem Content="Todos los tipos" Tag="" IsSelected="True"/>
                         <ComboBoxItem Content="Contado" Tag="Contado"/>
                         <ComboBoxItem Content="Cuenta corriente" Tag="CuentaCorriente"/>

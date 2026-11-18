@@ -197,7 +197,7 @@ namespace Aplicacion_Distribuidora.Tests
         }
     }
 
-    // Proveedores y compras
+    // Compras
     [Collection("BaseDeDatos")]
     public class ComprasTests
     {
@@ -209,30 +209,22 @@ namespace Aplicacion_Distribuidora.Tests
             _bd.Limpiar();
         }
 
-        private Proveedor Proveedor(string nombre = "Distribuidora Norte")
-        {
-            using var db = _bd.NuevoContexto();
-            return ServicioProveedores.Registrar(db, new DatosProveedor { Nombre = nombre, Telefono = "381 555-1234" });
-        }
-
         private static IngresoProductoTemp Linea(string nombre, int cantidad, decimal costo, decimal precio = 1000) =>
             new IngresoProductoTemp { Nombre = nombre, Marca = "Marca", Categoria = "Agua", Precio = precio, Cantidad = cantidad, Costo = costo };
 
         [Fact]
-        public void Compra_QuedaRegistradaConProveedorCostoYMovimientos()
+        public void Compra_QuedaRegistradaConCostoYMovimientos()
         {
             var vendedor = _bd.CrearVendedor("v");
-            var proveedor = Proveedor();
 
             List<Producto> productos;
             using (var db = _bd.NuevoContexto())
                 productos = ServicioProductos.RegistrarIngreso(db,
                     new List<IngresoProductoTemp> { Linea("Agua", 24, 400), Linea("Soda", 12, 300) },
-                    vendedor.Id, proveedor.Id, "  A-0001-123  ");
+                    vendedor.Id, "  A-0001-123  ");
 
             using var verificar = _bd.NuevoContexto();
             var compra = verificar.Compras.Include(c => c.Detalles).Single();
-            Assert.Equal(proveedor.Id, compra.ProveedorId);
             Assert.Equal("A-0001-123", compra.Comprobante);
             Assert.Equal(24 * 400 + 12 * 300, compra.Total);
             Assert.Equal(2, compra.Detalles.Count);
@@ -243,9 +235,16 @@ namespace Aplicacion_Distribuidora.Tests
             Assert.Equal(24, agua.Stock);
             Assert.All(verificar.MovimientosStock.ToList(), m => Assert.Equal(compra.Id, m.CompraId));
 
-            var fila = Assert.Single(ServicioProveedores.Compras(verificar, null, null, proveedor.Id));
+            var fila = Assert.Single(ServicioCompras.Compras(verificar, null, null));
             Assert.Equal(36, fila.Unidades);
-            Assert.Equal("Distribuidora Norte", fila.ProveedorTexto);
+            Assert.Equal(2, fila.Productos);
+            Assert.Equal("A-0001-123", fila.ComprobanteTexto);
+            Assert.Equal("v", fila.Usuario);
+            Assert.Equal(2, ServicioCompras.DetalleDe(verificar, compra.Id).Count);
+
+            // Filtrado por fechas
+            Assert.Single(ServicioCompras.Compras(verificar, DateTime.Today, DateTime.Today));
+            Assert.Empty(ServicioCompras.Compras(verificar, DateTime.Today.AddDays(-10), DateTime.Today.AddDays(-1)));
         }
 
         [Fact]
@@ -260,54 +259,7 @@ namespace Aplicacion_Distribuidora.Tests
             var agua = verificar.Productos.Single();
             Assert.Equal(400, agua.Costo);
             Assert.Equal(15, agua.Stock);
-            Assert.Null(verificar.Compras.First().ProveedorId);
-        }
-
-        [Fact]
-        public void ProveedorDadoDeBaja_NoSePuedeUsarEnUnaCompra()
-        {
-            var proveedor = Proveedor();
-            using (var db = _bd.NuevoContexto())
-                ServicioProveedores.CambiarActivo(db, proveedor.Id, false);
-
-            using var db2 = _bd.NuevoContexto();
-            Assert.Throws<InvalidOperationException>(() =>
-                ServicioProductos.RegistrarIngreso(db2, new List<IngresoProductoTemp> { Linea("Agua", 1, 10) }, null, proveedor.Id));
-            Assert.Empty(db2.Productos);
-        }
-
-        [Fact]
-        public void Proveedor_ValidaNombreRepetidoYCuit()
-        {
-            Proveedor("Distribuidora Norte");
-            using var db = _bd.NuevoContexto();
-            Assert.Contains("Ya hay", Assert.Throws<InvalidOperationException>(() =>
-                ServicioProveedores.Registrar(db, new DatosProveedor { Nombre = "distribuidora  NORTE" })).Message);
-            Assert.Contains("CUIT", Assert.Throws<InvalidOperationException>(() =>
-                ServicioProveedores.Registrar(db, new DatosProveedor { Nombre = "Otro", Cuit = "123" })).Message);
-            ServicioProveedores.Registrar(db, new DatosProveedor { Nombre = "Otro", Cuit = "30-12345678-9" });
-            Assert.Throws<InvalidOperationException>(() => ServicioProveedores.Registrar(db, new DatosProveedor { Nombre = " " }));
-        }
-
-        [Fact]
-        public void ProveedorConCompras_NoSeBorraPeroSinComprasSi()
-        {
-            var conCompras = Proveedor("Con compras");
-            var sinCompras = Proveedor("Sin compras");
-            using (var db = _bd.NuevoContexto())
-                ServicioProductos.RegistrarIngreso(db, new List<IngresoProductoTemp> { Linea("Agua", 1, 10) }, null, conCompras.Id);
-
-            using (var db = _bd.NuevoContexto())
-            {
-                Assert.Throws<InvalidOperationException>(() => ServicioProveedores.Eliminar(db, conCompras.Id));
-                ServicioProveedores.Eliminar(db, sinCompras.Id);
-                var resumen = ServicioProveedores.Resumen(db);
-                Assert.Equal(1, resumen[conCompras.Id].Compras);
-                Assert.Equal(10, resumen[conCompras.Id].Total);
-            }
-
-            using var verificar = _bd.NuevoContexto();
-            Assert.Equal(new[] { "Con compras" }, verificar.Proveedores.Select(p => p.Nombre));
+            Assert.Equal("-", ServicioCompras.Compras(verificar, null, null).First().ComprobanteTexto);
         }
 
         [Fact]

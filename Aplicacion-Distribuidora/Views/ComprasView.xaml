@@ -2,40 +2,34 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Historial de compras: qué se compró, a quién, cuándo y a qué costo -->
-    <Grid Background="#25282C" Margin="20">
+    <!-- Historial de compras: qué se compró, cuándo y a qué costo -->
+    <Grid Background="#25282C" Margin="16,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Compras" Style="{StaticResource TituloPantalla}"/>
+        <TextBlock Grid.Row="0" Text="Historial de compras" Style="{StaticResource TituloPantalla}"/>
 
         <Grid Grid.Row="1" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="150"/>
                 <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="150"/>
                 <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="Proveedor" Style="{StaticResource EtiquetaCampo}"/>
-                <ComboBox x:Name="CmbProveedor" Height="40" FontSize="14" DisplayMemberPath="Nombre"
-                          SelectionChanged="Filtro_Cambio"/>
+                <TextBlock Text="Desde" Style="{StaticResource EtiquetaCampo}"/>
+                <DatePicker x:Name="DpDesde" Height="36" SelectedDateChanged="Filtro_Cambio"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Desde" Style="{StaticResource EtiquetaCampo}"/>
-                <DatePicker x:Name="DpDesde" Height="40" SelectedDateChanged="Filtro_Cambio"/>
-            </StackPanel>
-            <StackPanel Grid.Column="4">
                 <TextBlock Text="Hasta" Style="{StaticResource EtiquetaCampo}"/>
-                <DatePicker x:Name="DpHasta" Height="40" SelectedDateChanged="Filtro_Cambio"/>
+                <DatePicker x:Name="DpHasta" Height="36" SelectedDateChanged="Filtro_Cambio"/>
             </StackPanel>
-            <Button Grid.Column="6" Content="↻ Actualizar" Style="{StaticResource BotonPrincipal}"
+            <Button Grid.Column="4" Content="↻ Actualizar" Style="{StaticResource BotonPrincipal}"
                     VerticalAlignment="Bottom" Click="BtnActualizar_Click"/>
         </Grid>
 
@@ -65,24 +59,13 @@
                                   IsReadOnly="True"
                                   SelectionMode="Single"
                                   SelectionChanged="DgCompras_SelectionChanged">
-                            <!-- Compras que quedaron debiendo al proveedor, en amarillo -->
-                            <DataGrid.RowStyle>
-                                <Style TargetType="DataGridRow">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Pagada}" Value="False">
-                                            <Setter Property="Foreground" Value="#D9C27E"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </DataGrid.RowStyle>
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="N°" Binding="{Binding Id}" Width="55"/>
                                 <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="120"/>
-                                <DataGridTextColumn Header="Proveedor" Binding="{Binding ProveedorTexto}" Width="*" MinWidth="120"/>
-                                <DataGridTextColumn Header="Comprobante" Binding="{Binding ComprobanteTexto}" Width="105"/>
+                                <DataGridTextColumn Header="Comprobante" Binding="{Binding ComprobanteTexto}" Width="*" MinWidth="105"/>
+                                <DataGridTextColumn Header="Productos" Binding="{Binding Productos}" Width="80"/>
                                 <DataGridTextColumn Header="Unidades" Binding="{Binding Unidades}" Width="75"/>
                                 <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=\{0:C\}}" Width="105"/>
-                                <DataGridTextColumn Header="Pago" Binding="{Binding PagoTexto}" Width="105"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock x:Name="TxtListaVacia" Text="No hay compras con estos filtros."
@@ -125,23 +108,6 @@
                         <StackPanel Grid.Row="2" Margin="0,10,0,0">
                             <TextBlock x:Name="TxtTotal" Foreground="#A8C08A" FontSize="18" FontWeight="Bold"
                                        HorizontalAlignment="Right"/>
-                            <TextBlock x:Name="TxtPago" FontSize="13" TextWrapping="Wrap" HorizontalAlignment="Right"
-                                       Margin="0,4,0,0"/>
-
-                            <!-- Compra que quedó debiendo: se paga acá y sale de la Caja de hoy -->
-                            <Grid x:Name="PanelPagar" Margin="0,10,0,0" Visibility="Collapsed">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <ComboBox x:Name="CmbPagoCon" Grid.Column="0" Height="40" FontSize="14">
-                                    <ComboBoxItem Content="Pagar en efectivo" Tag="Efectivo" IsSelected="True"/>
-                                    <ComboBoxItem Content="Pagar por transferencia" Tag="Transferencia"/>
-                                </ComboBox>
-                                <Button Grid.Column="2" Content="💵 Pagar compra" Style="{StaticResource BotonPrincipal}"
-                                        Width="140" Click="BtnPagar_Click"/>
-                            </Grid>
                         </StackPanel>
                     </Grid>
                 </Grid>

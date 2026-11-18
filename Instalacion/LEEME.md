@@ -72,7 +72,7 @@ Junto a `Aplicacion-Distribuidora.exe` tiene que haber un archivo **`configuraci
 }
 ```
 
-- `DireccionNegocio` y `TelefonoNegocio` aparecen arriba de los comprobantes, la hoja de reparto y la caja impresa.
+- `DireccionNegocio` y `TelefonoNegocio` aparecen arriba de los comprobantes impresos.
 - `CarpetaCopias` vacía guarda las copias en `Documentos\Distribuidora Elsa María\Copias de seguridad`.
 - Si la contraseña tiene `"` o `\`, escribirlos como `\"` y `\\`.
 
@@ -81,8 +81,8 @@ Junto a `Aplicacion-Distribuidora.exe` tiene que haber un archivo **`configuraci
 1. Abrir el programa e ingresar con:
    - **Usuario:** `admin`
    - **Contraseña:** `Cambiar.123`
-2. Cambiar la contraseña enseguida: botón **🔑 Cambiar mi contraseña** (arriba a la derecha).
-3. En **Administración → Usuarios**: completar los datos reales del administrador y crear una cuenta para cada integrante de la familia (todas ven todo el programa).
+2. Cambiar la contraseña enseguida: en **⚙ Configuración → Usuarios** (arriba a la derecha), sección **🔑 Cambiar mi contraseña**. Ahí también se puede cambiar el nombre de usuario.
+3. En **⚙ Configuración → Usuarios**: completar los datos reales del administrador y crear una cuenta para cada integrante de la familia (todas ven todo el programa).
 4. En **Administración → Copias de seguridad**: hacer la primera copia.
 
 > Si se restauró una copia de otra PC, la cuenta `admin` no se crea: se entra con los mismos usuarios y contraseñas que en la otra PC.

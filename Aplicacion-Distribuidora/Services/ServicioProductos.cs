@@ -12,7 +12,7 @@ namespace Aplicacion_Distribuidora.Services
     // Los errores de validación se informan con InvalidOperationException, cuyo mensaje se muestra tal cual al usuario.
     public static class ServicioProductos
     {
-        public static readonly string[] CategoriasBase = { "Gaseosa", "Agua", "Cerveza", "Jugo", "Energizante", "Otro" };
+        public static readonly string[] CategoriasBase = { "Gaseosa", "Agua", "Bebidas alcohólicas", "Jugo", "Energizante", "Otro" };
 
         // El código se arma con el Id que MySQL le asigna al producto. MySQL nunca reutiliza un Id,
         // ni siquiera después de borrar productos, así que el código nunca se repite.
@@ -56,8 +56,20 @@ namespace Aplicacion_Distribuidora.Services
                 throw new InvalidOperationException("La cantidad ingresada no es válida.");
             if (ingreso.Costo < 0)
                 throw new InvalidOperationException("El costo ingresado no es válido.");
+            Importes.ControlarCentavos(ingreso.Precio, "El precio");
+            Importes.ControlarCentavos(ingreso.Costo, "El costo");
 
-            var igual = lista.FirstOrDefault(i => MismoProducto(i.Nombre, i.Marca, ingreso.Nombre, ingreso.Marca));
+            // El mismo producto se suma en la misma línea solo si se compró al mismo costo. Con otro costo va en
+            // otra línea (si no, todas las unidades quedarían con el último costo y el total de la compra daría mal);
+            // el precio de venta, la categoría y el mínimo son del producto, así que se igualan en todas sus líneas.
+            var mismas = lista.Where(i => MismoProducto(i.Nombre, i.Marca, ingreso.Nombre, ingreso.Marca)).ToList();
+            foreach (var otra in mismas)
+            {
+                otra.Precio = ingreso.Precio;
+                otra.Categoria = ingreso.Categoria;
+                otra.StockMinimo = ingreso.StockMinimo ?? otra.StockMinimo;
+            }
+            var igual = mismas.FirstOrDefault(i => i.Costo == ingreso.Costo);
 
             if (ingreso.StockMinimo < 0)
                 throw new InvalidOperationException("El stock mínimo no puede ser negativo.");
@@ -65,10 +77,6 @@ namespace Aplicacion_Distribuidora.Services
             if (igual != null)
             {
                 igual.Cantidad += ingreso.Cantidad;
-                igual.Precio = ingreso.Precio;
-                igual.Costo = ingreso.Costo;
-                igual.Categoria = ingreso.Categoria;
-                igual.StockMinimo = ingreso.StockMinimo ?? igual.StockMinimo;
                 return;
             }
 
@@ -76,48 +84,33 @@ namespace Aplicacion_Distribuidora.Services
         }
 
         // Guarda la compra: los productos que ya existen suman stock (y actualizan precio, costo y categoría),
-        // los nuevos se crean con un código automático. Queda registrada la compra (proveedor, comprobante,
-        // costo de cada línea) y cada línea en el historial de stock. Si algo falla no se guarda nada.
-        // vendedorId: cuenta que la registra. proveedorId: null = sin proveedor. comprobante: N° de factura o remito.
+        // los nuevos se crean con un código automático. Queda registrada la compra (comprobante y costo de cada
+        // línea) y cada línea en el historial de stock. Si algo falla no se guarda nada.
+        // vendedorId: cuenta que la registra. comprobante: N° de factura o remito.
         // Un costo en 0 significa "no se cargó": no cambia el costo que tenía el producto.
-        // pagoCon: cómo se le pagó al proveedor ("Efectivo" o "Transferencia"): el pago sale de la Caja de hoy
-        // como gasto "Pago a proveedor", unido a la compra. null: quedó debiendo (se paga después en Historial de compras).
         public static List<Producto> RegistrarIngreso(AppDbContext db, List<IngresoProductoTemp> lista, int? vendedorId = null,
-            int? proveedorId = null, string comprobante = null, string pagoCon = null)
+            string comprobante = null)
         {
             if (lista == null || lista.Count == 0)
                 throw new InvalidOperationException("Agregá al menos un producto a la lista.");
-
-            Proveedor proveedor = null;
-            if (proveedorId.HasValue)
-            {
-                proveedor = db.Proveedores.Find(proveedorId.Value);
-                if (proveedor == null || !proveedor.Activo)
-                    throw new InvalidOperationException("El proveedor elegido ya no existe o fue dado de baja.");
-            }
 
             comprobante = TextoPantalla.Normalizar(comprobante);
             if (comprobante.Length > 50)
                 throw new InvalidOperationException("El N° de comprobante puede tener hasta 50 caracteres.");
 
             decimal total = lista.Sum(i => i.Cantidad * i.Costo);
-            if (pagoCon != null)
-                ControlarPago(db, pagoCon, total);
 
             using var transaccion = db.Database.BeginTransaction();
 
             var compra = new Compra
             {
                 Fecha = DateTime.Now,
-                ProveedorId = proveedorId,
                 Comprobante = comprobante == "" ? null : comprobante,
                 VendedorId = vendedorId,
                 Total = total,
                 Detalles = new List<DetalleCompra>()
             };
             db.Compras.Add(compra);
-            if (pagoCon != null)
-                compra.Pago = NuevoPagoProveedor(compra, proveedor, pagoCon, vendedorId);
 
             var guardados = new List<Producto>();
             var nuevos = new List<Producto>();
@@ -133,7 +126,10 @@ namespace Aplicacion_Distribuidora.Services
                     ServicioStock.Mover(db, producto, ingreso.Cantidad, TiposMovimiento.Ingreso, vendedorId).Compra = compra;
                     producto.Precio = ingreso.Precio;
                     if (ingreso.Costo > 0)
+                    {
                         producto.Costo = ingreso.Costo;
+                        CompletarCostoDeVentas(db, producto);
+                    }
                     producto.Categoria = ingreso.Categoria;
                     producto.Activo = true;
                     if (ingreso.StockMinimo.HasValue)
@@ -173,56 +169,12 @@ namespace Aplicacion_Distribuidora.Services
 
             foreach (var producto in nuevos)
                 producto.Codigo = GenerarCodigo(producto.Id);
-            // Recién ahora se conoce el N° de la compra, para que el gasto de la Caja diga a qué compra corresponde
-            if (compra.Pago != null)
-                compra.Pago.Descripcion = DescripcionPago(compra, proveedor);
 
             db.SaveChanges();
             transaccion.Commit();
 
             return guardados;
         }
-
-        // Paga una compra que había quedado debiendo: sale de la Caja de hoy como gasto "Pago a proveedor"
-        public static Gasto PagarCompra(AppDbContext db, int compraId, string pagoCon, int? vendedorId)
-        {
-            var compra = db.Compras.Include(c => c.Proveedor).FirstOrDefault(c => c.Id == compraId)
-                ?? throw new InvalidOperationException("La compra ya no existe.");
-            if (compra.GastoId != null)
-                throw new InvalidOperationException($"La compra N° {compra.Id} ya está pagada.");
-            ControlarPago(db, pagoCon, compra.Total);
-
-            compra.Pago = NuevoPagoProveedor(compra, compra.Proveedor, pagoCon, vendedorId);
-            compra.Pago.Descripcion = DescripcionPago(compra, compra.Proveedor);
-            db.SaveChanges();
-            return compra.Pago;
-        }
-
-        private static void ControlarPago(AppDbContext db, string pagoCon, decimal total)
-        {
-            if (!CajaDelDia.Metodos.Contains(pagoCon))
-                throw new InvalidOperationException("Elegí si al proveedor se le pagó en efectivo o por transferencia.");
-            if (total <= 0)
-                throw new InvalidOperationException(
-                    "La compra no tiene costos cargados (el total es $0): no hay pago para registrar. " +
-                    "Cargá el costo de los productos o elegí \"Queda debiendo\".");
-            ServicioCaja.ControlarAbierta(db, DateTime.Today);
-        }
-
-        private static Gasto NuevoPagoProveedor(Compra compra, Proveedor proveedor, string pagoCon, int? vendedorId) => new Gasto
-        {
-            Fecha = DateTime.Now,
-            Categoria = ServicioCaja.PagoProveedor,
-            Descripcion = DescripcionPago(compra, proveedor),
-            Importe = compra.Total,
-            MetodoPago = pagoCon,
-            VendedorId = vendedorId
-        };
-
-        private static string DescripcionPago(Compra compra, Proveedor proveedor) =>
-            (compra.Id > 0 ? $"Compra N° {compra.Id}" : "Compra") +
-            (proveedor != null ? $" · {proveedor.Nombre}" : " · sin proveedor") +
-            (compra.Comprobante != null ? $" · {compra.Comprobante}" : "");
 
         public static bool TieneVentas(AppDbContext db, int productoId) =>
             db.DetallesPedido.Any(d => d.ProductoId == productoId);
@@ -312,6 +264,10 @@ namespace Aplicacion_Distribuidora.Services
                 throw new InvalidOperationException("El stock mínimo no puede ser negativo.");
             if (datos.Costo < 0)
                 throw new InvalidOperationException("El costo no puede ser negativo.");
+            Importes.ControlarCentavos(datos.Precio, "El precio");
+            Importes.ControlarCentavos(datos.Costo, "El costo");
+            if (datos.PrecioMayorista is decimal precioMayorista)
+                Importes.ControlarCentavos(precioMayorista, "El precio mayorista");
             if (datos.PrecioMayorista.HasValue && datos.PrecioMayorista <= 0)
                 throw new InvalidOperationException("El precio mayorista tiene que ser mayor a cero (o dejalo vacío).");
             if (datos.PrecioMayorista > datos.Precio)
@@ -336,8 +292,21 @@ namespace Aplicacion_Distribuidora.Services
             producto.Costo = datos.Costo;
             producto.PrecioMayorista = datos.PrecioMayorista;
             producto.CantidadMayorista = datos.PrecioMayorista.HasValue ? datos.CantidadMayorista : null;
+            CompletarCostoDeVentas(db, producto);
             db.SaveChanges();
             return producto;
+        }
+
+        // Cada venta guarda el costo que tenía el producto en ese momento (así un aumento no cambia la ganancia
+        // de lo que ya se vendió). Si se vendió sin costo cargado (costo 0), al cargarlo después se completa
+        // en esas ventas, para que Ganancias deje de mostrarlas como "sin costo". Las que ya tenían costo no cambian.
+        // No guarda: lo hace quien llama.
+        public static void CompletarCostoDeVentas(AppDbContext db, Producto producto)
+        {
+            if (producto.Costo <= 0)
+                return;
+            foreach (var linea in db.DetallesPedido.Where(d => d.ProductoId == producto.Id && d.CostoUnitario <= 0).ToList())
+                linea.CostoUnitario = producto.Costo;
         }
 
         // Precio con el aumento (o la rebaja, si el porcentaje es negativo) aplicado.

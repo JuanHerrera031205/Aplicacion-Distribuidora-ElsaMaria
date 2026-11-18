@@ -5,8 +5,8 @@
 --  Contraseña temporal: Cambiar.123
 --
 --  La contraseña se cifra sola la primera vez que se inicia sesión.
---  Apenas entres, cambiala con "Cambiar mi contraseña" (arriba a la derecha)
---  y completá tus datos reales en Administración > Usuarios.
+--  Apenas entres, cambiala en Configuración > Usuarios (arriba a la derecha)
+--  y completá ahí tus datos reales. La cuenta admin no se puede dar de baja.
 --
 --  Solo crea la cuenta si la base no tiene ninguna: si ya hay cuentas
 --  (por ejemplo, porque restauraste una copia de seguridad), no hace nada.

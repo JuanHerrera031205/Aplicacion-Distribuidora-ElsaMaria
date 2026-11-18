@@ -17,7 +17,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Background="#25282C" Margin="20">
+    <Grid Background="#25282C" Margin="16,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -28,7 +28,7 @@
         <TextBlock Grid.Row="0" Text="Registrar Pago" Style="{StaticResource TituloPantalla}"/>
 
         <!-- Buscador: filtra la lista mientras se escribe -->
-        <Grid Grid.Row="1" Margin="0,0,0,15">
+        <Grid Grid.Row="1" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="120"/>
@@ -126,7 +126,7 @@
                     <TextBlock x:Name="TxtSinSeleccion"
                                Text="Elegí un pedido de la lista para registrar su pago."
                                Style="{StaticResource TextoVacio}"
-                               Margin="20"/>
+                               Margin="16,12"/>
 
                     <Grid x:Name="PanelInfo" Visibility="Collapsed">
                         <Grid.RowDefinitions>
@@ -186,7 +186,7 @@
                                      MaxLength="15" vistas:FiltroEntrada.Tipo="Precio"/>
 
                             <TextBlock Text="Método de pago" Style="{StaticResource EtiquetaCampo}"/>
-                            <ComboBox x:Name="CmbMetodoPago" Height="40" FontSize="14">
+                            <ComboBox x:Name="CmbMetodoPago" Height="36" FontSize="14">
                                 <ComboBoxItem Content="Efectivo"/>
                                 <ComboBoxItem Content="Transferencia"/>
                             </ComboBox>

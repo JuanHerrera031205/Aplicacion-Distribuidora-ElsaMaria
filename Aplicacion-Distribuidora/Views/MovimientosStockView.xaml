@@ -19,7 +19,7 @@
 
     <!-- Historial de stock: cada venta, ingreso, modificación o cancelación de pedido y ajuste manual,
          con cómo quedó el stock y quién lo hizo. Sirve para saber por qué el stock no coincide con el depósito. -->
-    <Grid Background="#25282C" Margin="20">
+    <Grid Background="#25282C" Margin="16,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -74,7 +74,7 @@
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Tipo de movimiento" Style="{StaticResource EtiquetaCampo}"/>
                         <!-- Tag: tipo guardado en la base (vacío = todos) -->
-                        <ComboBox x:Name="CmbTipo" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio">
+                        <ComboBox x:Name="CmbTipo" Height="36" FontSize="14" SelectionChanged="Filtro_Cambio">
                             <ComboBoxItem Content="Todos" Tag="" IsSelected="True"/>
                             <ComboBoxItem Content="Ventas" Tag="Venta"/>
                             <ComboBoxItem Content="Ingresos de mercadería" Tag="Ingreso"/>
@@ -87,12 +87,12 @@
 
                     <StackPanel Grid.Column="4">
                         <TextBlock Text="Desde" Style="{StaticResource EtiquetaCampo}"/>
-                        <DatePicker x:Name="DpDesde" Height="40" SelectedDateChanged="Fecha_Cambio"/>
+                        <DatePicker x:Name="DpDesde" Height="36" SelectedDateChanged="Fecha_Cambio"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="6">
                         <TextBlock Text="Hasta" Style="{StaticResource EtiquetaCampo}"/>
-                        <DatePicker x:Name="DpHasta" Height="40" SelectedDateChanged="Fecha_Cambio"/>
+                        <DatePicker x:Name="DpHasta" Height="36" SelectedDateChanged="Fecha_Cambio"/>
                     </StackPanel>
 
                     <Button Grid.Column="8" Content="↻ Actualizar" Style="{StaticResource BotonPrincipal}"

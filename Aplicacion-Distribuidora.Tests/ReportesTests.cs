@@ -1,6 +1,6 @@
-﻿using Aplicacion_Distribuidora.Models;
+﻿using Aplicacion_Distribuidora.Data;
+using Aplicacion_Distribuidora.Models;
 using Aplicacion_Distribuidora.Services;
-using Aplicacion_Distribuidora.Views;
 using Xunit;
 
 namespace Aplicacion_Distribuidora.Tests
@@ -23,6 +23,9 @@ namespace Aplicacion_Distribuidora.Tests
             using var db = _bd.NuevoContexto();
             return ServicioPedidos.Registrar(db, cliente.Id, vendedor.Id, "Retiro", detalles);
         }
+
+        private static RegistroVentas Hoy(AppDbContext db, string estado = ServicioVentas.Todos, string pago = ServicioVentas.Todos) =>
+            ServicioVentas.Armar(db, DateTime.Today, DateTime.Today, estado: estado, pago: pago);
 
         [Fact]
         public void MuestraElMetodoDePagoDeCadaPedido()
@@ -52,75 +55,74 @@ namespace Aplicacion_Distribuidora.Tests
             }
 
             using var verificar = _bd.NuevoContexto();
-            var filas = ReportesView.ArmarFilas(verificar, verificar.Pedidos).ToDictionary(f => f.Id);
+            var filas = Hoy(verificar).Ventas.ToDictionary(f => f.Id);
 
             Assert.Equal(7, filas.Count);
-            Assert.Equal("Efectivo", filas[efectivo.Id].MetodoPago);
-            Assert.Equal("Transferencia", filas[transferencia.Id].MetodoPago);
-            Assert.Equal("Sin pagar", filas[pendiente.Id].MetodoPago);
-            Assert.Equal("-", filas[cancelado.Id].MetodoPago);
-            Assert.Equal("Devuelto", filas[devuelto.Id].MetodoPago);
-            Assert.Equal("Efectivo (parcial)", filas[parcial.Id].MetodoPago);
-            Assert.Equal("Efectivo + Transferencia", filas[dosPagos.Id].MetodoPago);
+            Assert.Equal("Efectivo", filas[efectivo.Id].PagoTexto);
+            Assert.Equal("Transferencia", filas[transferencia.Id].PagoTexto);
+            Assert.Equal("Sin pagar", filas[pendiente.Id].PagoTexto);
+            Assert.Equal("-", filas[cancelado.Id].PagoTexto);
+            Assert.Equal("Devuelto", filas[devuelto.Id].PagoTexto);
+            Assert.Equal("Efectivo (parcial)", filas[parcial.Id].PagoTexto);
+            Assert.Equal("Efectivo + Transferencia", filas[dosPagos.Id].PagoTexto);
             Assert.Equal(30, filas[parcial.Id].Cobrado);
 
-            // El resto de las columnas sigue llegando igual que antes
             var fila = filas[efectivo.Id];
-            Assert.Equal("Ana", fila.Cliente.Nombre);
-            Assert.Equal("Contado", fila.FormaDePago);
+            Assert.Equal("Ana Prueba", fila.Cliente);
+            Assert.Equal("Contado", fila.TipoCliente);
             Assert.Equal(100, fila.Total);
         }
 
-        // Una venta se confirma recién cuando se cobra: los pedidos pendientes de pago (incluida la deuda
-        // en cuenta corriente) van a "pendiente de cobro", y los cancelados no suman en ningún lado
+        // "Vendido" es todo lo que no se canceló (igual que en Ganancias), esté cobrado o no;
+        // lo que falta cobrar (incluida la deuda en cuenta corriente) se muestra aparte
         [Fact]
-        public void TotalDeVentas_SoloSumaLosPedidosCobrados()
+        public void Vendido_SumaTodoLoNoCanceladoYLoQueFaltaCobrarVaAparte()
         {
             var vendedor = _bd.CrearVendedor("v");
             var contado = _bd.CrearCliente("Ana", "Contado");
             var cuentaCorriente = _bd.CrearCliente("Luis", "CuentaCorriente");
             var producto = _bd.CrearProducto("A1", 100, 50);
             var cobrado = CrearPedido(contado, vendedor, producto);
-            var sinCobrar = CrearPedido(contado, vendedor, producto);
+            CrearPedido(contado, vendedor, producto);
             var deuda = CrearPedido(cuentaCorriente, vendedor, producto);
             var aCancelar = CrearPedido(contado, vendedor, producto);
             var parcial = CrearPedido(contado, vendedor, producto);
 
             using (var db = _bd.NuevoContexto())
             {
-                var filas = ReportesView.ArmarFilas(db, db.Pedidos);
-                Assert.Equal(0, ReportesView.TotalVentas(filas));   // todavía no se cobró nada
-                Assert.Equal(500, ReportesView.SinCobrar(filas));
+                var registro = Hoy(db);
+                Assert.Equal(500, registro.Total);
+                Assert.Equal(500, registro.SinCobrar);   // todavía no se cobró nada
             }
 
             using (var db = _bd.NuevoContexto())
             {
                 ServicioPagos.Registrar(db, cobrado.Id, "Efectivo");
                 ServicioPedidos.Cancelar(db, aCancelar.Id);
-                ServicioPagos.Registrar(db, parcial.Id, "Efectivo", 40);   // pagó una parte: todavía no es venta
+                ServicioPagos.Registrar(db, parcial.Id, "Efectivo", 40);
             }
 
             using (var verificar = _bd.NuevoContexto())
             {
-                var filas = ReportesView.ArmarFilas(verificar, verificar.Pedidos);
-                Assert.Equal(100, ReportesView.TotalVentas(filas));       // solo el cobrado del todo
-                Assert.Equal(260, ReportesView.SinCobrar(filas));         // sinCobrar + deuda + lo que falta del parcial
-                Assert.Equal(40, ReportesView.ACuenta(filas));
-                Assert.Equal(5, filas.Count);   // el cancelado se sigue viendo en la tabla
+                var registro = Hoy(verificar);
+                Assert.Equal(400, registro.Total);         // el cancelado no cuenta
+                Assert.Equal(260, registro.SinCobrar);     // sin cobrar + deuda + lo que falta del parcial
+                Assert.Equal(140, registro.Efectivo);
+                Assert.Equal(4, registro.Cantidad);
+                Assert.Equal(1, registro.Canceladas);
+                Assert.Equal(5, registro.Ventas.Count);    // el cancelado se sigue viendo en la tabla
             }
 
-            // Al saldar la deuda de cuenta corriente, recién ahí suma a las ventas
             using (var db = _bd.NuevoContexto())
                 ServicioPagos.Registrar(db, deuda.Id, "Transferencia");
 
             using var final = _bd.NuevoContexto();
-            var filasFinales = ReportesView.ArmarFilas(final, final.Pedidos);
-            Assert.Equal(200, ReportesView.TotalVentas(filasFinales));
-            Assert.Equal(160, ReportesView.SinCobrar(filasFinales));
+            Assert.Equal(400, Hoy(final).Total);
+            Assert.Equal(160, Hoy(final).SinCobrar);
         }
 
         [Fact]
-        public void RespetaLosFiltrosYElOrdenPorFecha()
+        public void LasVentasMasNuevasVanPrimero()
         {
             var vendedor = _bd.CrearVendedor("v");
             var cliente = _bd.CrearCliente("Ana", "Contado");
@@ -129,11 +131,7 @@ namespace Aplicacion_Distribuidora.Tests
             var segundo = CrearPedido(cliente, vendedor, producto);
 
             using var db = _bd.NuevoContexto();
-            var todas = ReportesView.ArmarFilas(db, db.Pedidos);
-            Assert.Equal(new[] { segundo.Id, primero.Id }, todas.Select(f => f.Id));
-
-            var filtradas = ReportesView.ArmarFilas(db, db.Pedidos.Where(p => p.Id == primero.Id));
-            Assert.Equal(primero.Id, Assert.Single(filtradas).Id);
+            Assert.Equal(new[] { segundo.Id, primero.Id }, Hoy(db).Ventas.Select(f => f.Id));
         }
 
         // "Hasta" incluye todo ese día (hasta las 23:59) pero no el día siguiente, ni siquiera a las 00:00
@@ -155,8 +153,7 @@ namespace Aplicacion_Distribuidora.Tests
             }
 
             using var verificar = _bd.NuevoContexto();
-            var ids = ReportesView.Filtrar(verificar, verificar.Pedidos, dia, dia.AddHours(15), "Todos", "Todos")
-                .Select(p => p.Id).ToList();
+            var ids = ServicioVentas.Armar(verificar, dia, dia.AddHours(15)).Ventas.Select(v => v.Id).ToList();
             Assert.Equal(new[] { finDelDia.Id }, ids);
         }
 
@@ -184,13 +181,13 @@ namespace Aplicacion_Distribuidora.Tests
 
             using var verificar = _bd.NuevoContexto();
             List<int> Ids(string estado, string pago) =>
-                ReportesView.Filtrar(verificar, verificar.Pedidos, null, null, estado, pago)
-                    .Select(p => p.Id).OrderBy(id => id).ToList();
+                Hoy(verificar, estado, pago).Ventas.Select(v => v.Id).OrderBy(id => id).ToList();
 
             Assert.Equal(new[] { pagado.Id }, Ids("Todos", "Pagados"));
             Assert.Equal(new[] { sinPagar.Id, parcial.Id }, Ids("Todos", "SinPagar"));   // el cancelado no se cobra
             Assert.Equal(new[] { pagado.Id, sinPagar.Id }, Ids("EnPreparacion", "Todos"));
             Assert.Equal(new[] { pagado.Id }, Ids("EnPreparacion", "Pagados"));
+            Assert.Equal(new[] { cancelado.Id }, Ids("Cancelado", "Todos"));
         }
 
         // Reportes y Cuentas corrientes calculan la deuda igual: un saldo a favor no resta la deuda de otro cliente

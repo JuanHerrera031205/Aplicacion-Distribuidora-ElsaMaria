@@ -51,18 +51,4 @@ namespace Aplicacion_Distribuidora.Models
         public decimal Importe { get; set; }
         public bool Anulado { get; set; }
     }
-
-    // Un pedido en la hoja del repartidor
-    public class ParadaReparto
-    {
-        public int PedidoId { get; set; }
-        public string Cliente { get; set; }
-        public string Direccion { get; set; }
-        public string Telefono { get; set; }
-        public string Productos { get; set; }      // "3 × Coca Cola 2L - Coca, 2 × Agua 500 - Villavicencio"
-        public decimal Total { get; set; }
-        // Lo que tiene que cobrar el repartidor. A los de cuenta corriente no se les cobra en la entrega.
-        public decimal ACobrar { get; set; }
-        public bool CuentaCorriente { get; set; }
-    }
 }

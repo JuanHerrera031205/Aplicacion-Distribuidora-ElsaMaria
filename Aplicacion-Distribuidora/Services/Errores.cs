@@ -47,7 +47,7 @@ namespace Aplicacion_Distribuidora.Services
         }
 
         // Para los catch de las pantallas: registra el error y muestra el mensaje.
-        // accion: lo que se estaba haciendo, en infinitivo ("cargar la caja", "guardar el pedido").
+        // accion: lo que se estaba haciendo, en infinitivo ("cargar las compras", "guardar el pedido").
         public static void Mostrar(Exception ex, string accion)
         {
             Registrar(ex, $"Error al {accion}");

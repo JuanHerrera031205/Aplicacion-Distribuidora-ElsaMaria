@@ -26,7 +26,7 @@
 
         <StackPanel Grid.Row="1">
             <TextBlock Text="Nombre" Style="{StaticResource EtiquetaCampo}"/>
-            <ComboBox x:Name="CmbNombre" Style="{StaticResource ComboEditable}" Height="40" FontSize="14"/>
+            <ComboBox x:Name="CmbNombre" Style="{StaticResource ComboEditable}" Height="36" FontSize="14"/>
 
             <Grid Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
@@ -36,11 +36,11 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="Marca" Style="{StaticResource EtiquetaCampo}"/>
-                    <ComboBox x:Name="CmbMarca" Style="{StaticResource ComboEditable}" Height="40" FontSize="14"/>
+                    <ComboBox x:Name="CmbMarca" Style="{StaticResource ComboEditable}" Height="36" FontSize="14"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
                     <TextBlock Text="Categoría" Style="{StaticResource EtiquetaCampo}"/>
-                    <ComboBox x:Name="CmbCategoria" Style="{StaticResource ComboEditable}" Height="40" FontSize="14"/>
+                    <ComboBox x:Name="CmbCategoria" Style="{StaticResource ComboEditable}" Height="36" FontSize="14"/>
                 </StackPanel>
             </Grid>
 

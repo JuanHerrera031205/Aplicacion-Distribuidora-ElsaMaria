@@ -150,6 +150,8 @@ namespace Aplicacion_Distribuidora.Services
                     Motivo = m.Motivo,
                     Observacion = m.Observacion,
                     PedidoId = m.PedidoId,
+                    CompraId = m.CompraId,
+                    Comprobante = m.Compra != null ? m.Compra.Comprobante : null,
                     Usuario = m.Vendedor != null ? m.Vendedor.Usuario : null
                 })
                 .ToList();
@@ -171,6 +173,9 @@ namespace Aplicacion_Distribuidora.Services
         public string Motivo { get; set; }
         public string Observacion { get; set; }
         public int? PedidoId { get; set; }
+        // Ingresos: la compra con que entró la mercadería (su número es el del Historial de compras)
+        public int? CompraId { get; set; }
+        public string Comprobante { get; set; }
         public string Usuario { get; set; }
 
         public bool EsEntrada => Cantidad > 0;
@@ -179,13 +184,15 @@ namespace Aplicacion_Distribuidora.Services
         public string StockTexto => $"{StockAnterior} → {StockResultante}";
         public string UsuarioTexto => Usuario ?? "-";
 
-        // Lo que explica el movimiento: el pedido que lo causó, o el motivo del ajuste con su observación
+        // Lo que explica el movimiento: el pedido o la compra que lo causó, o el motivo del ajuste con su observación
         public string Detalle
         {
             get
             {
                 var partes = new List<string>();
                 if (PedidoId.HasValue) partes.Add($"Pedido N° {PedidoId}");
+                if (CompraId.HasValue) partes.Add($"Compra N° {CompraId}");
+                if (!string.IsNullOrEmpty(Comprobante)) partes.Add($"Comprobante {Comprobante}");
                 if (!string.IsNullOrEmpty(Motivo)) partes.Add(Motivo);
                 if (!string.IsNullOrEmpty(Observacion)) partes.Add(Observacion);
                 return string.Join(" · ", partes);

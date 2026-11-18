@@ -63,11 +63,14 @@ namespace Aplicacion_Distribuidora.Services
         // cobrarCon: si el cliente paga en el momento ("Efectivo", "Transferencia"), el pago se registra junto
         // con el pedido; null si se cobra después en "Registrar pago".
         // fechaEntrega: día en que se entrega o lo retira (null = hoy). No puede ser anterior a hoy.
+        // direccionEntrega: opcional y solo para envíos (vacía: se lleva a la dirección del cliente)
         public static Pedido Registrar(AppDbContext db, int clienteId, int vendedorId,
-            string tipoEntrega, List<DetallePedidoTemp> detalles, string cobrarCon = null, DateTime? fechaEntrega = null)
+            string tipoEntrega, List<DetallePedidoTemp> detalles, string cobrarCon = null, DateTime? fechaEntrega = null,
+            string direccionEntrega = null)
         {
             if (detalles == null || detalles.Count == 0)
                 throw new InvalidOperationException("Agregá al menos un producto al pedido.");
+            string direccion = DireccionDeEntrega(tipoEntrega, direccionEntrega);
 
             var entrega = (fechaEntrega ?? DateTime.Today).Date;
             ControlarFechaEntrega(entrega);
@@ -119,8 +122,10 @@ namespace Aplicacion_Distribuidora.Services
                 VendedorId = vendedorId,
                 FormaDePago = cliente.FormaDePago,
                 TipoEntrega = tipoEntrega,
+                DireccionEntrega = direccion,
                 Estado = "Registrado",
-                Total = detalles.Sum(d => d.Subtotal),
+                // Siempre cantidad × precio de cada línea (no el subtotal que trae la pantalla)
+                Total = detalles.Sum(d => d.Cantidad * d.PrecioUnitario),
                 Detalles = new List<DetallePedido>()
             };
 
@@ -156,7 +161,7 @@ namespace Aplicacion_Distribuidora.Services
         // el pedido a su nombre. Paga en el momento (efectivo o transferencia): no se le puede fiar.
         // Si algo falla (stock, precios), no queda guardado ni el cliente ni el pedido.
         public static Pedido RegistrarAnonimo(AppDbContext db, int vendedorId, string tipoEntrega,
-            List<DetallePedidoTemp> detalles, string cobrarCon, DateTime? fechaEntrega = null)
+            List<DetallePedidoTemp> detalles, string cobrarCon, DateTime? fechaEntrega = null, string direccionEntrega = null)
         {
             if (cobrarCon != "Efectivo" && cobrarCon != "Transferencia")
                 throw new InvalidOperationException(
@@ -166,9 +171,20 @@ namespace Aplicacion_Distribuidora.Services
 
             using var transaccion = db.Database.BeginTransaction();
             var cliente = ServicioClientes.CrearAnonimo(db);
-            var pedido = Registrar(db, cliente.Id, vendedorId, tipoEntrega, detalles, cobrarCon, fechaEntrega);
+            var pedido = Registrar(db, cliente.Id, vendedorId, tipoEntrega, detalles, cobrarCon, fechaEntrega, direccionEntrega);
             transaccion.Commit();
             return pedido;
+        }
+
+        // La dirección de entrega que se guarda: solo en los envíos, y vacía (null) si no se escribió nada
+        public static string DireccionDeEntrega(string tipoEntrega, string direccionEntrega)
+        {
+            string direccion = TextoPantalla.Normalizar(direccionEntrega);
+            if (tipoEntrega != "Envio" || direccion == "")
+                return null;
+            if (direccion.Length > 200)
+                throw new InvalidOperationException("La dirección de entrega puede tener hasta 200 caracteres.");
+            return direccion;
         }
 
         // Nombre de cada estado tal como se muestra en pantalla (en la base se guardan sin espacios)
@@ -451,8 +467,10 @@ namespace Aplicacion_Distribuidora.Services
                 });
 
             pedido.TipoEntrega = tipoEntrega;
+            if (tipoEntrega != "Envio")
+                pedido.DireccionEntrega = null;
             pedido.FechaEntrega = entrega;
-            pedido.Total = detalles.Sum(d => d.Subtotal);
+            pedido.Total = detalles.Sum(d => d.Cantidad * d.PrecioUnitario);
             db.SaveChanges();
 
             decimal aDevolver = ServicioPagos.AjustarAlTotal(db, pedido);

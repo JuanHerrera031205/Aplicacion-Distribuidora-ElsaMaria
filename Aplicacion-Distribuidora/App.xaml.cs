@@ -26,8 +26,23 @@ namespace Aplicacion_Distribuidora
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int atributo, ref int valor, int tamaño);
 
+        // true si se está ejecutando el programa (y no, por ejemplo, las pruebas automáticas, que también crean App)
+        public static bool EsElPrograma =>
+            System.Reflection.Assembly.GetEntryAssembly() == typeof(App).Assembly;
+
         protected override void OnStartup(StartupEventArgs e)
         {
+            // Importes, fechas y números como en Argentina en todas las pantallas (ver Cultura)
+            Cultura.Aplicar();
+
+            // Dentro de las pruebas WPF puede llegar a llamar a OnStartup: ahí no se activan las copias
+            // automáticas (irían a la carpeta de copias de verdad) ni el resto del arranque del programa
+            if (!EsElPrograma)
+            {
+                base.OnStartup(e);
+                return;
+            }
+
             // La barra de título de Windows es blanca y choca con el fondo oscuro:
             // se oscurece en todas las ventanas apenas se cargan
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,

@@ -14,6 +14,9 @@ namespace Aplicacion_Distribuidora.Models
         public DateTime FechaEntrega { get; set; }
         public string FormaDePago { get; set; }
         public string TipoEntrega { get; set; }
+
+        // Solo en los envíos, opcional: adónde se lleva si no es la dirección del cliente
+        public string? DireccionEntrega { get; set; }
         public string Estado { get; set; }
         public decimal Total { get; set; }
 
@@ -23,6 +26,11 @@ namespace Aplicacion_Distribuidora.Models
         // Para ordenar las tablas por estado siguiendo el recorrido del pedido (no se guarda en la base)
         [NotMapped]
         public int OrdenEstado => Services.ServicioPedidos.OrdenEstado(Estado);
+
+        // Adónde se lleva: la dirección cargada en el pedido o, si no tiene, la del cliente (necesita Cliente cargado)
+        [NotMapped]
+        public string DireccionDeEnvio =>
+            !string.IsNullOrWhiteSpace(DireccionEntrega) ? DireccionEntrega : Cliente?.Direccion;
 
         public Cliente Cliente { get; set; }
         public Vendedor Vendedor { get; set; }

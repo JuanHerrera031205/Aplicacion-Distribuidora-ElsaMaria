@@ -35,11 +35,57 @@ namespace Aplicacion_Distribuidora.Views
                 ["Contrasena"] = (TxtContrasena, ErrContrasena)
             };
 
-            TxtTituloContrasena.Text = $"🔑 Cambiar mi contraseña (cuenta {usuarioActual.Usuario})";
+            MostrarTitulosDeMiCuenta();
             CargarCuentas();
         }
 
         public void Actualizar() => CargarCuentas();
+
+        private void MostrarTitulosDeMiCuenta()
+        {
+            TxtTituloUsuario.Text = $"👤 Cambiar mi nombre de usuario (ahora: {_usuarioActual.Usuario})";
+            TxtTituloContrasena.Text = $"🔑 Cambiar mi contraseña (cuenta {_usuarioActual.Usuario})";
+        }
+
+        // La cuenta con la que se inició sesión cambió de usuario: se actualiza lo que lo muestra
+        private void UsuarioActualCambiado(string usuario)
+        {
+            _usuarioActual.Usuario = usuario;
+            Errores.Usuario = usuario;
+            MostrarTitulosDeMiCuenta();
+        }
+
+        // Cada uno cambia el usuario de su propia cuenta, confirmando con su contraseña
+        private void BtnCambiarUsuario_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string usuario;
+                using (var db = new AppDbContext())
+                    usuario = ServicioVendedores.CambiarUsuario(db, _usuarioActual.Id, TxtUsuarioNuevo.Text, TxtContrasenaUsuario.Password);
+
+                TxtUsuarioNuevo.Text = "";
+                TxtContrasenaUsuario.Password = "";
+                UsuarioActualCambiado(usuario);
+                MostrarMensajeUsuario($"Listo: tu usuario ahora es \"{usuario}\". La próxima vez iniciá sesión con ese.", "#A8C08A");
+                CargarCuentas();
+            }
+            catch (InvalidOperationException ex)
+            {
+                MostrarMensajeUsuario(ex.Message, "#CC8B7E");
+            }
+            catch (Exception ex)
+            {
+                Errores.Mostrar(ex, "cambiar el usuario");
+            }
+        }
+
+        private void MostrarMensajeUsuario(string mensaje, string color)
+        {
+            TxtMensajeUsuario.Text = mensaje;
+            TxtMensajeUsuario.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            TxtMensajeUsuario.Visibility = Visibility.Visible;
+        }
 
         // Cada uno cambia la contraseña de su propia cuenta, sabiendo la actual
         private void BtnCambiarContrasena_Click(object sender, RoutedEventArgs e)
@@ -75,10 +121,7 @@ namespace Aplicacion_Distribuidora.Views
             {
                 using (var db = new AppDbContext())
                 {
-                    DgUsuarios.ItemsSource = db.Vendedores
-                        .OrderByDescending(v => v.Activo)
-                        .ThenBy(v => v.Usuario)
-                        .ToList();
+                    DgUsuarios.ItemsSource = ServicioVendedores.Cuentas(db);
                 }
             }
             catch (Exception ex)
@@ -109,6 +152,8 @@ namespace Aplicacion_Distribuidora.Views
                     if (_editandoId is int id)
                     {
                         ServicioVendedores.Modificar(db, id, datos);
+                        if (id == _usuarioActual.Id)
+                            UsuarioActualCambiado(datos.Usuario.Trim());
                         MessageBox.Show("Cuenta modificada correctamente.", "Éxito",
                             MessageBoxButton.OK, MessageBoxImage.Information);
                     }

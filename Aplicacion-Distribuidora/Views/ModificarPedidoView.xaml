@@ -18,7 +18,7 @@
 
     <!-- Modificar un pedido que todavía no salió (Registrado o En preparación): agregar o quitar productos,
          cambiar cantidades y el tipo de entrega. El stock y los pagos se ajustan solos con la diferencia. -->
-    <Grid Background="#25282C" Margin="20">
+    <Grid Background="#25282C" Margin="16,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -28,7 +28,7 @@
         <TextBlock Grid.Row="0" Text="Modificar Pedido" Style="{StaticResource TituloPantalla}"/>
 
         <!-- Buscador: filtra la lista mientras se escribe -->
-        <Grid Grid.Row="1" Margin="0,0,0,15">
+        <Grid Grid.Row="1" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="120"/>
@@ -161,7 +161,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="Tipo de entrega" Style="{StaticResource EtiquetaCampo}"/>
-                                        <ComboBox x:Name="CmbTipoEntrega" Height="40" FontSize="14"
+                                        <ComboBox x:Name="CmbTipoEntrega" Height="36" FontSize="14"
                                                   SelectionChanged="CmbTipoEntrega_SelectionChanged">
                                             <ComboBoxItem Content="Envío" Tag="Envio"/>
                                             <ComboBoxItem Content="Retiro" Tag="Retiro"/>
@@ -169,7 +169,7 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Fecha de entrega" Style="{StaticResource EtiquetaCampo}"/>
-                                        <DatePicker x:Name="DpFechaEntrega" Height="40" SelectedDateChanged="DpFechaEntrega_SelectedDateChanged"/>
+                                        <DatePicker x:Name="DpFechaEntrega" Height="36" SelectedDateChanged="DpFechaEntrega_SelectedDateChanged"/>
                                     </StackPanel>
                                 </Grid>
 
@@ -180,7 +180,7 @@
                                         <ColumnDefinition Width="80"/>
                                         <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <ComboBox x:Name="CmbProductos" Grid.Column="0" Height="40" FontSize="14" Margin="0,0,10,0"/>
+                                    <ComboBox x:Name="CmbProductos" Grid.Column="0" Height="36" FontSize="14" Margin="0,0,10,0"/>
                                     <TextBox x:Name="TxtCantidad" Grid.Column="1" Style="{StaticResource CampoTexto}" Margin="0,0,10,0"
                                              MaxLength="6" vistas:FiltroEntrada.Tipo="Digitos" Text="1"/>
                                     <Button x:Name="BtnAgregarProducto" Grid.Column="2" Content="Agregar" Style="{StaticResource BotonPrincipal}" FontSize="13"

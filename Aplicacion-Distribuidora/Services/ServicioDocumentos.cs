@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Aplicacion_Distribuidora.Services
 {
-    // Lee de la base los datos de los documentos que se imprimen. La caja usa CajaDelDia directamente.
+    // Lee de la base los datos de los documentos que se imprimen.
     public static class ServicioDocumentos
     {
         public static DatosNegocio Negocio()
@@ -47,7 +47,7 @@ namespace Aplicacion_Distribuidora.Services
                 FechaEntrega = pedido.FechaEntrega,
                 Cliente = pedido.Cliente.NombreCompleto,
                 Dni = pedido.Cliente.DNI,
-                Direccion = pedido.Cliente.Direccion,
+                Direccion = pedido.TipoEntrega == "Envio" ? pedido.DireccionDeEnvio : pedido.Cliente.Direccion,
                 Telefono = pedido.Cliente.Telefono,
                 Vendedor = pedido.Vendedor?.NombreCompleto,
                 TipoEntrega = TextoPantalla.Mostrar(pedido.TipoEntrega),
@@ -68,37 +68,6 @@ namespace Aplicacion_Distribuidora.Services
                     .Select(p => new PagoComprobante { Fecha = p.Fecha, Metodo = p.MetodoPago, Importe = p.Importe, Anulado = p.Anulado })
                     .ToList()
             };
-        }
-
-        // Pedidos que salieron a repartir (En distribución), en el orden en que se registraron
-        public static List<ParadaReparto> HojaDeReparto(AppDbContext db)
-        {
-            var pedidos = db.Pedidos
-                .Include(p => p.Cliente)
-                .Include(p => p.Detalles).ThenInclude(d => d.Producto)
-                .AsNoTracking()
-                .Where(p => p.Estado == "EnDistribucion")
-                .OrderBy(p => p.Fecha).ThenBy(p => p.Id)
-                .ToList();
-
-            var cobrado = ServicioPagos.CobradoPorPedido(db, pedidos.Select(p => p.Id));
-
-            return pedidos.Select(p =>
-            {
-                bool cuentaCorriente = p.FormaDePago == "CuentaCorriente";
-                return new ParadaReparto
-                {
-                    PedidoId = p.Id,
-                    Cliente = p.Cliente.NombreCompleto,
-                    Direccion = p.Cliente.Direccion,
-                    Telefono = p.Cliente.Telefono,
-                    Productos = string.Join(", ", p.Detalles.OrderBy(d => d.Id)
-                        .Select(d => $"{d.Cantidad} × {d.Producto.NombreCompleto}")),
-                    Total = p.Total,
-                    CuentaCorriente = cuentaCorriente,
-                    ACobrar = cuentaCorriente ? 0 : Math.Max(0, p.Total - cobrado.GetValueOrDefault(p.Id))
-                };
-            }).ToList();
         }
     }
 }

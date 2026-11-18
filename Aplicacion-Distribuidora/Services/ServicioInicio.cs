@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Aplicacion_Distribuidora.Services
 {
     // Datos de la pantalla de Inicio: un método por bloque. Las reglas (qué es una venta del día, una deuda,
-    // un pedido sin pagar) son las mismas de Caja del día, Clientes y Reportes, así los números coinciden.
+    // un pedido sin pagar) son las mismas de Reportes de ventas y Clientes, así los números coinciden.
     public static class ServicioInicio
     {
         // Filas que muestra cada lista del Inicio (el resto se ve con "Ver todos")
@@ -38,22 +38,12 @@ namespace Aplicacion_Distribuidora.Services
             };
             ContarPedidos(db, hoy, resumen);
 
-            var cajaHoy = CajaDelDia.Armar(db, hoy);
-            resumen.EfectivoHoy = cajaHoy.Neto("Efectivo");
-            resumen.TransferenciaHoy = cajaHoy.Neto("Transferencia");
-            Proveedores(db, hoy, resumen);
+            // Lo que entró hoy en plata (pagos de hoy, aunque sean de pedidos de otros días, menos devoluciones)
+            resumen.EfectivoHoy = CobradoDelDia(db, hoy, "Efectivo");
+            resumen.TransferenciaHoy = CobradoDelDia(db, hoy, "Transferencia");
 
             resumen.Tareas = TareasPendientes(db, resumen);
             return resumen;
-        }
-
-        // Lo que se les debe a los proveedores (compras que quedaron debiendo) y lo que se les pagó en el mes
-        public static void Proveedores(AppDbContext db, DateTime hoy, ResumenInicio resumen)
-        {
-            var sinPagar = db.Compras.Where(ServicioProveedores.SinPagar);
-            resumen.ComprasSinPagar = sinPagar.Count();
-            resumen.DeudaProveedores = sinPagar.Sum(c => (decimal?)c.Total) ?? 0;
-            resumen.PagadoProveedoresMes = ServicioCaja.PagosAProveedores(db, new DateTime(hoy.Year, hoy.Month, 1), hoy);
         }
 
         // Cantidades de pedidos por estado para las tarjetas
@@ -103,7 +93,7 @@ namespace Aplicacion_Distribuidora.Services
                 {
                     PedidoId = p.Id,
                     Cliente = p.Cliente.NombreCompleto,
-                    Direccion = p.TipoEntrega == "Retiro" ? "Retira en el local" : p.Cliente.Direccion,
+                    Direccion = p.TipoEntrega == "Retiro" ? "Retira en el local" : p.DireccionDeEnvio,
                     Fecha = p.FechaEntrega,
                     Estado = p.Estado,
                     EsHoy = p.FechaEntrega.Date == hoy,
@@ -119,21 +109,44 @@ namespace Aplicacion_Distribuidora.Services
                 new TareaPendiente { Nombre = "Pedidos en distribución", Cantidad = resumen.EntregasPendientes },
                 new TareaPendiente { Nombre = "Pedidos sin pagar", Cantidad = ServicioPagos.PendientesDePago(db).Count() },
                 new TareaPendiente { Nombre = "Clientes con deuda", Cantidad = resumen.ClientesConDeuda },
-                new TareaPendiente { Nombre = "Compras sin pagar a proveedores", Cantidad = resumen.ComprasSinPagar },
                 new TareaPendiente { Nombre = "Productos con stock bajo", Cantidad = resumen.ProductosStockBajo }
             };
 
-        // Lo que quedó en caja cada uno de los últimos días (hoy incluido, el último de la lista)
-        public static List<VentaDia> VentasUltimosDias(AppDbContext db, DateTime hoy) =>
-            Enumerable.Range(0, DiasDelGrafico)
-                .Select(i => hoy.AddDays(i - DiasDelGrafico + 1))
+        // Lo vendido cada uno de los últimos días (hoy incluido, el último de la lista), con la misma regla que
+        // "Vendido" en Reportes de ventas: los pedidos registrados ese día que no se cancelaron, cobrados o no
+        public static List<VentaDia> VentasUltimosDias(AppDbContext db, DateTime hoy)
+        {
+            var desde = hoy.AddDays(1 - DiasDelGrafico);
+            var hasta = hoy.AddDays(1);
+            var porDia = db.Pedidos
+                .Where(p => p.Fecha >= desde && p.Fecha < hasta && p.Estado != "Cancelado")
+                .Select(p => new { p.Fecha, p.Total })
+                .ToList()
+                .GroupBy(p => p.Fecha.Date)
+                .ToDictionary(g => g.Key, g => g.Sum(p => p.Total));
+
+            return Enumerable.Range(0, DiasDelGrafico)
+                .Select(i => desde.AddDays(i))
                 .Select(dia => new VentaDia
                 {
                     Dia = dia,
-                    Importe = CajaDelDia.Armar(db, dia).Neto(),
+                    Importe = porDia.GetValueOrDefault(dia),
                     EsHoy = dia == hoy
                 })
                 .ToList();
+        }
+
+        // Lo que entró un día: los pagos cobrados ese día menos los devueltos ese día (un pago anulado
+        // cuenta el día en que se cobró y se descuenta el día en que se devolvió). metodo: null = todos.
+        public static decimal CobradoDelDia(AppDbContext db, DateTime dia, string metodo = null)
+        {
+            var desde = dia.Date;
+            var hasta = desde.AddDays(1);
+            var pagos = db.Pagos.Where(pg => metodo == null || pg.MetodoPago == metodo);
+            decimal cobrado = pagos.Where(pg => pg.Fecha >= desde && pg.Fecha < hasta).Sum(pg => (decimal?)pg.Importe) ?? 0;
+            decimal devuelto = pagos.Where(pg => pg.FechaAnulacion >= desde && pg.FechaAnulacion < hasta).Sum(pg => (decimal?)pg.Importe) ?? 0;
+            return cobrado - devuelto;
+        }
 
         // Todos los productos activos en el mínimo o por debajo, los de menos stock primero
         public static List<ProductoStockBajo> ProductosConStockBajo(AppDbContext db) =>

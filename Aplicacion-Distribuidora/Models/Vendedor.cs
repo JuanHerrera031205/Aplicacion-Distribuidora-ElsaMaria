@@ -29,6 +29,11 @@ namespace Aplicacion_Distribuidora.Models
         [NotMapped]
         public string NombreCompleto => $"{Nombre} {Apellido}";
 
+        // La cuenta principal (la primera del sistema, el "admin" de la instalación): no se puede dar de baja.
+        // No se guarda: la completa ServicioVendedores al listar las cuentas.
+        [NotMapped]
+        public bool EsPrincipal { get; set; }
+
         public ICollection<Pedido> Pedidos { get; set; }
     }
 }

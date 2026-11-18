@@ -11,11 +11,11 @@ namespace Aplicacion_Distribuidora.Models
         // Tarjetas
         public decimal VentasHoy { get; set; }
         public decimal VentasAyer { get; set; }
-        public decimal EfectivoHoy { get; set; }          // lo de hoy, separado por método (como Registro de ventas)
+        // Vendido hoy y ayer (como "Vendido" en Reportes de ventas)
+        // Cobrado hoy: la plata que entró hoy, por método (pagos de hoy menos devoluciones de hoy)
+        public decimal EfectivoHoy { get; set; }
         public decimal TransferenciaHoy { get; set; }
-        public int ComprasSinPagar { get; set; }         // compras que quedaron debiendo al proveedor
-        public decimal DeudaProveedores { get; set; }
-        public decimal PagadoProveedoresMes { get; set; } // lo pagado a proveedores este mes (como Ganancias)
+        public decimal CobradoHoy => EfectivoHoy + TransferenciaHoy;
         public int PedidosPorPreparar { get; set; }      // Registrado
         public int PedidosEnPreparacion { get; set; }
         public int PedidosNuevosHoy { get; set; }
@@ -73,7 +73,7 @@ namespace Aplicacion_Distribuidora.Models
         public bool HayPendientes => Cantidad > 0;
     }
 
-    // Lo que quedó en caja un día (mismo criterio que "Total del día" de Caja del día)
+    // Lo vendido un día: los pedidos registrados ese día que no se cancelaron (como en Reportes de ventas)
     public class VentaDia
     {
         public DateTime Dia { get; set; }
@@ -83,6 +83,19 @@ namespace Aplicacion_Distribuidora.Models
         public double AltoBarra { get; set; }
 
         public string DiaTexto => Dia.ToString("dd/MM");
+
+        // Arriba de la barra, corto para que entre: "950", "12 mil", "1,2 M" (el exacto se ve al pasar el mouse)
+        public string ImporteCorto =>
+            Importe <= 0 ? ""
+            : Importe < 1_000 ? $"{Importe:0}"
+            : Importe < 1_000_000 ? $"{Importe / 1_000:0} mil"
+            : $"{Importe / 1_000_000:0.#} M";
+
+        // Para el eje del gráfico: "$ 500 mil", "$ 2 M"
+        public static string Corto(decimal importe) =>
+            importe < 1_000 ? $"$ {importe:0}"
+            : importe < 1_000_000 ? $"$ {importe / 1_000:0.#} mil"
+            : $"$ {importe / 1_000_000:0.#} M";
     }
 
     public class ProductoStockBajo

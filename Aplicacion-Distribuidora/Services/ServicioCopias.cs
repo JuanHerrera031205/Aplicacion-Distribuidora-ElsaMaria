@@ -49,11 +49,16 @@ namespace Aplicacion_Distribuidora.Services
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             "Distribuidora Elsa María", "Copias de seguridad");
 
+        // Solo para las pruebas automáticas: si tiene valor, todas las copias van ahí (nunca a la carpeta de verdad)
+        public static string CarpetaFija { get; set; }
+
         // La de configuracion.json o, si está vacía, la carpeta por defecto
         public static string Carpeta
         {
             get
             {
+                if (!string.IsNullOrEmpty(CarpetaFija))
+                    return CarpetaFija;
                 string configurada = null;
                 try { configurada = ConfiguracionApp.Cargada.CarpetaCopias; }
                 catch (ConfiguracionInvalidaException) { }

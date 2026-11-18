@@ -41,16 +41,16 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="Categoría" Style="{StaticResource EtiquetaCampo}"/>
-                <ComboBox x:Name="CmbCategoria" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio"/>
+                <ComboBox x:Name="CmbCategoria" Height="36" FontSize="14" SelectionChanged="Filtro_Cambio"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
                 <TextBlock Text="Marca" Style="{StaticResource EtiquetaCampo}"/>
-                <ComboBox x:Name="CmbMarca" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio"/>
+                <ComboBox x:Name="CmbMarca" Height="36" FontSize="14" SelectionChanged="Filtro_Cambio"/>
             </StackPanel>
             <StackPanel Grid.Column="4">
                 <TextBlock Text="Cambio" Style="{StaticResource EtiquetaCampo}"/>
                 <!-- Tag: 1 aumenta, -1 baja -->
-                <ComboBox x:Name="CmbSentido" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio">
+                <ComboBox x:Name="CmbSentido" Height="36" FontSize="14" SelectionChanged="Filtro_Cambio">
                     <ComboBoxItem Content="Aumentar" Tag="1" IsSelected="True"/>
                     <ComboBoxItem Content="Bajar" Tag="-1"/>
                 </ComboBox>
@@ -63,7 +63,7 @@
             <StackPanel Grid.Column="8">
                 <TextBlock Text="Redondear" Style="{StaticResource EtiquetaCampo}"/>
                 <!-- Tag: múltiplo al que se redondea (0 = a centavos) -->
-                <ComboBox x:Name="CmbRedondeo" Height="40" FontSize="14" SelectionChanged="Filtro_Cambio">
+                <ComboBox x:Name="CmbRedondeo" Height="36" FontSize="14" SelectionChanged="Filtro_Cambio">
                     <ComboBoxItem Content="Sin redondear" Tag="0" IsSelected="True"/>
                     <ComboBoxItem Content="A $10" Tag="10"/>
                     <ComboBoxItem Content="A $50" Tag="50"/>

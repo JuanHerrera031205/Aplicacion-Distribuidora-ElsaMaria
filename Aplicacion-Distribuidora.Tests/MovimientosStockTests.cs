@@ -93,7 +93,7 @@ namespace Aplicacion_Distribuidora.Tests
                 ServicioProductos.RegistrarIngreso(db, new List<IngresoProductoTemp>
                 {
                     new IngresoProductoTemp { Nombre = "Agua", Marca = "Sierra", Categoria = "Agua", Precio = 550, Cantidad = 6 }
-                }, vendedor.Id);
+                }, vendedor.Id, "R-0001");
 
             var movimientos = Movimientos(nuevo.Id);
             Assert.Equal(new[] { 24, 6 }, movimientos.Select(m => m.Cantidad));
@@ -103,6 +103,13 @@ namespace Aplicacion_Distribuidora.Tests
             Assert.Equal(24, movimientos[0].StockResultante);
             Assert.Equal(30, movimientos[1].StockResultante);
             Assert.Equal(30, Stock(nuevo.Id));
+
+            // En la pantalla, cada ingreso dice con qué compra entró (el N° del Historial de compras)
+            using var verificar = _bd.NuevoContexto();
+            var compras = verificar.Compras.OrderBy(c => c.Id).Select(c => c.Id).ToList();
+            var filas = ServicioStock.Historial(verificar, null, null, productoId: nuevo.Id).OrderBy(f => f.Id).ToList();
+            Assert.Equal($"Compra N° {compras[0]}", filas[0].Detalle);
+            Assert.Equal($"Compra N° {compras[1]} · Comprobante R-0001", filas[1].Detalle);
         }
 
         [Fact]

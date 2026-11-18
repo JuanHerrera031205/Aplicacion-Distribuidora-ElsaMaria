@@ -18,7 +18,7 @@ namespace Aplicacion_Distribuidora.Services
         private const int BloqueBytes = 4096;
         private const int EsperaMilisegundos = 60000;
 
-        // "Caja del día 30/10/2026" -> "Caja del día 30-10-2026": un nombre de archivo no admite barras
+        // "Comprobante 30/10/2026" -> "Comprobante 30-10-2026": un nombre de archivo no admite barras
         public static string NombreArchivo(string titulo)
         {
             var invalidos = Path.GetInvalidFileNameChars();

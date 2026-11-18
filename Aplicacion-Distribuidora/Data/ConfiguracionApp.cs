@@ -22,7 +22,7 @@ namespace Aplicacion_Distribuidora.Data
         // Vacía: se usa la carpeta por defecto (ver ServicioCopias)
         public string CarpetaCopias { get; set; } = "";
 
-        // Encabezado de los documentos impresos (comprobantes, hoja de reparto, caja)
+        // Encabezado de los documentos impresos (comprobantes)
         public string NombreNegocio { get; set; } = NombreNegocioPorDefecto;
         public string DireccionNegocio { get; set; } = "";
         public string TelefonoNegocio { get; set; } = "";

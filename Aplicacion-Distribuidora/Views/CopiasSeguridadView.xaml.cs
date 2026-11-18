@@ -13,9 +13,17 @@ namespace Aplicacion_Distribuidora.Views
     // Copias de seguridad (solo administradores): hacer una copia, guardarla en otro lugar y restaurarla
     public partial class CopiasSeguridadView : UserControl, IVistaActualizable
     {
-        private static readonly Brush ColorBien = new SolidColorBrush(Color.FromRgb(0x8F, 0xB3, 0xA6));
-        private static readonly Brush ColorAviso = new SolidColorBrush(Color.FromRgb(0xCC, 0x8B, 0x7E));
-        private static readonly Brush ColorDetalle = new SolidColorBrush(Color.FromRgb(0x7A, 0x76, 0x6F));
+        // Congelados: así se pueden usar desde cualquier ventana (WPF no deja compartir entre hilos uno sin congelar)
+        private static readonly Brush ColorBien = Congelado(Color.FromRgb(0x8F, 0xB3, 0xA6));
+        private static readonly Brush ColorAviso = Congelado(Color.FromRgb(0xCC, 0x8B, 0x7E));
+        private static readonly Brush ColorDetalle = Congelado(Color.FromRgb(0xA9, 0xA5, 0x9D));
+
+        private static Brush Congelado(Color color)
+        {
+            var pincel = new SolidColorBrush(color);
+            pincel.Freeze();
+            return pincel;
+        }
 
         // Después de restaurar se cierra la sesión: todas las pantallas tienen que volver a leer los datos
         public event Action RestauracionTerminada;

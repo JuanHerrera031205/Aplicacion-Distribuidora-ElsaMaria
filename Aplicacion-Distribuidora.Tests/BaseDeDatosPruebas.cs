@@ -1,4 +1,7 @@
-﻿using Aplicacion_Distribuidora.Data;
+﻿using System.IO;
+using System.Windows;
+using Aplicacion_Distribuidora.Services;
+using Aplicacion_Distribuidora.Data;
 using Aplicacion_Distribuidora.Models;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -43,9 +46,6 @@ namespace Aplicacion_Distribuidora.Tests
             db.Pedidos.ExecuteDelete();
             db.DetallesCompra.ExecuteDelete();
             db.Compras.ExecuteDelete();
-            db.Proveedores.ExecuteDelete();
-            db.Gastos.ExecuteDelete();
-            db.CierresCaja.ExecuteDelete();
             db.Clientes.ExecuteDelete();
             db.Productos.ExecuteDelete();
             db.Vendedores.ExecuteDelete();
@@ -102,6 +102,36 @@ namespace Aplicacion_Distribuidora.Tests
 
     // Todas las clases que usan la base de prueba van en esta colección,
     // así xUnit no las corre en paralelo sobre las mismas tablas
+    // Se ejecuta apenas se cargan las pruebas, antes que cualquiera de ellas: las copias de seguridad que se
+    // hagan durante las pruebas van a una carpeta temporal, nunca a la carpeta de copias de verdad
+    internal static class ProteccionDatosReales
+    {
+        public static readonly string CarpetaCopias =
+            Path.Combine(Path.GetTempPath(), "distribuidora-pruebas-copias-" + Environment.ProcessId);
+
+        [System.Runtime.CompilerServices.ModuleInitializer]
+        internal static void Proteger()
+        {
+            // Las pruebas ven los importes igual que el programa ("$ 1.234,56"), sea cual sea el idioma de Windows
+            Cultura.Aplicar();
+            ServicioCopias.CarpetaFija = CarpetaCopias;
+            AppDomain.CurrentDomain.ProcessExit += (s, e) =>
+            {
+                try { if (Directory.Exists(CarpetaCopias)) Directory.Delete(CarpetaCopias, true); }
+                catch (IOException) { }
+            };
+        }
+
+        // La App del programa con sus estilos (su arranque no hace nada dentro de las pruebas: ver App.EsElPrograma)
+        public static void CrearApp()
+        {
+            if (Application.Current != null)
+                return;
+            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.InitializeComponent();
+        }
+    }
+
     [CollectionDefinition("BaseDeDatos")]
     public class ColeccionBaseDeDatos : ICollectionFixture<BaseDeDatosPruebas>
     {

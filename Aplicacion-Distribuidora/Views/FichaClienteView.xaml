@@ -25,7 +25,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Background="#25282C" Margin="20" MaxWidth="1100">
+    <StackPanel Background="#25282C" Margin="16,12" MaxWidth="1100">
 
         <!-- Encabezado: volver a la lista y nombre del cliente -->
         <Grid Margin="0,0,0,20">
@@ -92,7 +92,7 @@
         </Grid>
 
         <!-- Pedidos -->
-        <Border Style="{StaticResource Tarjeta}" Margin="0,15,0,0">
+        <Border Style="{StaticResource Tarjeta}" Margin="0,10,0,0">
             <StackPanel>
                 <TextBlock Text="Pedidos" Style="{StaticResource TituloSeccion}"/>
                 <Grid MinHeight="80">
@@ -118,7 +118,7 @@
         </Border>
 
         <!-- Pagos -->
-        <Border Style="{StaticResource Tarjeta}" Margin="0,15,0,0">
+        <Border Style="{StaticResource Tarjeta}" Margin="0,10,0,0">
             <StackPanel>
                 <TextBlock Text="Pagos" Style="{StaticResource TituloSeccion}"/>
                 <Grid MinHeight="80">

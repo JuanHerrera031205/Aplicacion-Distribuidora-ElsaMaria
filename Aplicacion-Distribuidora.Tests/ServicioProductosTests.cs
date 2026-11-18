@@ -224,6 +224,8 @@ namespace Aplicacion_Distribuidora.Tests
             Assert.Contains("Vino", categorias);           // una categoría nueva escrita por el usuario
             Assert.Single(categorias, c => c == "Gaseosa"); // sin repetidos
             Assert.Equal("Otro", categorias.Last());
+            Assert.Contains("Bebidas alcohólicas", categorias);
+            Assert.DoesNotContain("Cerveza", categorias);
         }
 
         // El caso reportado: "Coca Cola 2L" se había vendido, así que al eliminarla se dio de baja,

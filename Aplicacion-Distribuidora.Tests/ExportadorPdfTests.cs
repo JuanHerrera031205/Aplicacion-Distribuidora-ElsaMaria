@@ -11,7 +11,7 @@ namespace Aplicacion_Distribuidora.Tests
     // Nombre sugerido y PDF generado con "Microsoft Print to PDF"
     public class ExportadorPdfTests
     {
-        private const string TituloCaja = "Caja del día 30/10/2026";
+        private const string Titulo = "Comprobante 30/10/2026";
 
         private static readonly DatosNegocio Negocio = new DatosNegocio
         {
@@ -34,21 +34,23 @@ namespace Aplicacion_Distribuidora.Tests
         private static PrintQueue ColaPdf() =>
             new LocalPrintServer().GetPrintQueues().FirstOrDefault(ExportadorPdf.EsImpresoraPdf);
 
-        private static DocumentPaginator HojaDeReparto()
-        {
-            var paradas = Enumerable.Range(1, 60).Select(i => new ParadaReparto
+        private static ComprobantePedido ComprobanteDe(int lineas) =>
+            new ComprobantePedido
             {
-                PedidoId = i, Cliente = $"Cliente {i}", Direccion = $"Calle {i}", Telefono = "123",
-                Productos = "2 × Producto", Total = 100, ACobrar = 100
-            }).ToList();
-            var documento = DocumentosImpresos.HojaDeReparto(paradas, DateTime.Now, Negocio);
-            return ((IDocumentPaginatorSource)documento).DocumentPaginator;
-        }
+                Id = 1, Fecha = DateTime.Now, FechaEntrega = DateTime.Today, Cliente = "Ana", Dni = "1",
+                Direccion = "Calle 1", Telefono = "123", Vendedor = "Vende", TipoEntrega = "Envío",
+                FormaDePago = "Contado", Estado = "Registrado", Total = lineas * 10m,
+                Lineas = Enumerable.Range(1, lineas)
+                    .Select(i => new LineaComprobante { Producto = $"Producto {i}", Cantidad = 1, PrecioUnitario = 10m })
+                    .ToList()
+            };
+
+        private static DocumentPaginator ComprobanteLargo() =>
+            ((IDocumentPaginatorSource)DocumentosImpresos.Comprobante(ComprobanteDe(120), Negocio)).DocumentPaginator;
 
         [Theory]
-        [InlineData(TituloCaja, "Caja del día 30-10-2026")]
+        [InlineData(Titulo, "Comprobante 30-10-2026")]
         [InlineData("Comprobante del pedido N° 12", "Comprobante del pedido N° 12")]
-        [InlineData("Hoja de reparto 30/10/2026", "Hoja de reparto 30-10-2026")]
         public void NombreArchivo_NoTieneCaracteresInvalidos(string titulo, string esperado)
         {
             Assert.Equal(esperado, ExportadorPdf.NombreArchivo(titulo));
@@ -63,10 +65,10 @@ namespace Aplicacion_Distribuidora.Tests
                 if (cola == null)
                     return;
 
-                string ruta = Path.Combine(Path.GetTempPath(), ExportadorPdf.NombreArchivo(TituloCaja) + $" {Guid.NewGuid():N}.pdf");
+                string ruta = Path.Combine(Path.GetTempPath(), ExportadorPdf.NombreArchivo(Titulo) + $" {Guid.NewGuid():N}.pdf");
                 try
                 {
-                    ExportadorPdf.Guardar(HojaDeReparto(), cola, cola.DefaultPrintTicket, TituloCaja, ruta);
+                    ExportadorPdf.Guardar(ComprobanteLargo(), cola, cola.DefaultPrintTicket, Titulo, ruta);
 
                     byte[] archivo = File.ReadAllBytes(ruta);
                     Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(archivo, 0, 5));
@@ -90,8 +92,7 @@ namespace Aplicacion_Distribuidora.Tests
                 string ruta = Path.Combine(Path.GetTempPath(), $"descarga {Guid.NewGuid():N}.pdf");
                 try
                 {
-                    var paradas = new List<ParadaReparto> { new ParadaReparto { PedidoId = 1, Cliente = "Ana", Productos = "1 × Agua" } };
-                    ExportadorPdf.Descargar(DocumentosImpresos.HojaDeReparto(paradas, DateTime.Now, Negocio), TituloCaja, ruta);
+                    ExportadorPdf.Descargar(DocumentosImpresos.Comprobante(ComprobanteDe(1), Negocio), Titulo, ruta);
                     Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(ruta), 0, 5));
                 }
                 finally
@@ -117,7 +118,7 @@ namespace Aplicacion_Distribuidora.Tests
                     // Tiene que avisar claramente (antes no avisaba y se creía que el PDF se había guardado)
                     using (new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.None))
                         Assert.Contains("abierto en otro programa", Assert.Throws<InvalidOperationException>(() =>
-                            ExportadorPdf.Guardar(HojaDeReparto(), cola, cola.DefaultPrintTicket, TituloCaja, ruta)).Message);
+                            ExportadorPdf.Guardar(ComprobanteLargo(), cola, cola.DefaultPrintTicket, Titulo, ruta)).Message);
 
                     Assert.Equal("contenido anterior", File.ReadAllText(ruta));
                 }

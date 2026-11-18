@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Aplicacion_Distribuidora.Tests
 {
-    // Comprobante del pedido, hoja de reparto y caja impresa
+    // Comprobante del pedido impreso
     [Collection("BaseDeDatos")]
     public class DocumentosTests
     {
@@ -101,82 +101,41 @@ namespace Aplicacion_Distribuidora.Tests
             Assert.Throws<InvalidOperationException>(() => ServicioDocumentos.Comprobante(db, 999999));
         }
 
+        // Un envío con dirección de entrega la muestra en lugar de la del cliente
         [Fact]
-        public void HojaDeReparto_SoloEnDistribucion_YCobraSoloLoQueFaltaDeContado()
-        {
-            var vendedor = _bd.CrearVendedor("vende");
-            var contado = _bd.CrearCliente("Contado", "Contado");
-            var cuenta = _bd.CrearCliente("Cuenta", "CuentaCorriente");
-            var producto = _bd.CrearProducto("P1", 1000m, 50);
-
-            int aCobrar = CrearPedido(contado, vendedor, "Envio", (producto, 3));
-            int pagadoEnParte = CrearPedido(contado, vendedor, "Envio", (producto, 2));
-            int deCuenta = CrearPedido(cuenta, vendedor, "Envio", (producto, 1));
-            int sinSalir = CrearPedido(contado, vendedor, "Envio", (producto, 1));
-            using (var db = _bd.NuevoContexto())
-                ServicioPagos.Registrar(db, pagadoEnParte, "Transferencia", 500m);
-            foreach (var id in new[] { aCobrar, pagadoEnParte, deCuenta })
-                Avanzar(id, 2);   // Registrado → En preparación → En distribución
-            Avanzar(sinSalir, 1);
-
-            List<ParadaReparto> paradas;
-            using (var db = _bd.NuevoContexto())
-                paradas = ServicioDocumentos.HojaDeReparto(db);
-
-            Assert.Equal(new[] { aCobrar, pagadoEnParte, deCuenta }, paradas.Select(p => p.PedidoId));
-            Assert.Equal(3000m, paradas[0].ACobrar);
-            Assert.Equal(1500m, paradas[1].ACobrar);
-            Assert.True(paradas[2].CuentaCorriente);
-            Assert.Equal(0m, paradas[2].ACobrar);
-            Assert.Contains("3 × ", paradas[0].Productos);
-
-            EnSta(() =>
-            {
-                var documento = DocumentosImpresos.HojaDeReparto(paradas, DateTime.Now, Negocio);
-                var texto = Texto(documento);
-                Assert.Contains("Hoja de reparto", texto);
-                Assert.Contains($"{4500m:C}", texto);       // total a cobrar
-                Assert.Contains("Cuenta", texto);
-                Assert.True(Paginas(documento) >= 1);
-            });
-        }
-
-        [Fact]
-        public void Caja_ImpresaTieneLosTotalesYElArqueo()
+        public void Comprobante_DeUnEnvioConDireccionDeEntrega_LaMuestra()
         {
             var vendedor = _bd.CrearVendedor("vende");
             var cliente = _bd.CrearCliente("Ana", "Contado");
             var producto = _bd.CrearProducto("P1", 1000m, 50);
-            int pedidoId = CrearPedido(cliente, vendedor, "Retiro", (producto, 2));
+            var detalles = new List<DetallePedidoTemp>();
+            ServicioPedidos.AgregarProducto(detalles, producto, 1);
+            int pedidoId;
             using (var db = _bd.NuevoContexto())
-                ServicioPagos.Registrar(db, pedidoId, "Efectivo");
+                pedidoId = ServicioPedidos.Registrar(db, cliente.Id, vendedor.Id, "Envio", detalles,
+                    direccionEntrega: "Belgrano 450, casa de la hermana").Id;
 
-            CajaDelDia caja;
-            using (var db = _bd.NuevoContexto())
-                caja = CajaDelDia.Armar(db, DateTime.Today);
-
-            EnSta(() =>
-            {
-                var documento = DocumentosImpresos.Caja(caja, Negocio);
-                var texto = Texto(documento);
-                Assert.Contains("Caja del día", texto);
-                Assert.Contains("Efectivo contado", texto);
-                Assert.Contains($"{2000m:C}", texto);
-                Assert.Equal(1, Paginas(documento));
-            });
+            using var verificar = _bd.NuevoContexto();
+            Assert.Equal("Belgrano 450, casa de la hermana", ServicioDocumentos.Comprobante(verificar, pedidoId).Direccion);
         }
 
-        // Muchos pedidos no se cortan: el documento sigue en más páginas
+        // Muchos productos no se cortan: el documento sigue en más páginas
         [Fact]
-        public void HojaDeReparto_ConMuchosPedidos_UsaVariasPaginas()
+        public void Comprobante_ConMuchosProductos_UsaVariasPaginas()
         {
-            var paradas = Enumerable.Range(1, 60).Select(i => new ParadaReparto
+            int lineas = 120;
+            var comprobante =
+            new ComprobantePedido
             {
-                PedidoId = i, Cliente = $"Cliente {i}", Direccion = $"Calle {i}", Telefono = "123",
-                Productos = "2 × Producto", Total = 100, ACobrar = 100
-            }).ToList();
+                Id = 1, Fecha = DateTime.Now, FechaEntrega = DateTime.Today, Cliente = "Ana", Dni = "1",
+                Direccion = "Calle 1", Telefono = "123", Vendedor = "Vende", TipoEntrega = "Envío",
+                FormaDePago = "Contado", Estado = "Registrado", Total = lineas * 10m,
+                Lineas = Enumerable.Range(1, lineas)
+                    .Select(i => new LineaComprobante { Producto = $"Producto {i}", Cantidad = 1, PrecioUnitario = 10m })
+                    .ToList()
+            };
 
-            EnSta(() => Assert.True(Paginas(DocumentosImpresos.HojaDeReparto(paradas, DateTime.Now, Negocio)) > 1));
+            EnSta(() => Assert.True(Paginas(DocumentosImpresos.Comprobante(comprobante, Negocio)) > 1));
         }
     }
 }

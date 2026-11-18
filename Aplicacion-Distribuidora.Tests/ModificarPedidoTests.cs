@@ -247,10 +247,9 @@ namespace Aplicacion_Distribuidora.Tests
             Assert.Equal(700, ServicioPagos.Cobrado(verificar, pedidoId));
             Assert.True(ServicioPagos.EstaPagado(verificar, verificar.Pedidos.Find(pedidoId)));
 
-            // Caja de hoy: entró 1000, se devolvieron 1000 y se volvió a cobrar 700 → quedan 700 en efectivo
-            var caja = CajaDelDia.Armar(verificar, DateTime.Today);
-            Assert.Equal(700, caja.Neto("Efectivo"));
-            Assert.Equal(1000, caja.Devuelto("Efectivo"));
+            // Hoy: entró 1000, se devolvieron 1000 y se volvió a cobrar 700 → quedan 700 en efectivo
+            Assert.Equal(700, ServicioInicio.CobradoDelDia(verificar, DateTime.Today, "Efectivo"));
+            Assert.Equal(1000, verificar.Pagos.Where(pg => pg.PedidoId == pedidoId && pg.Anulado).Sum(pg => pg.Importe));
         }
 
         [Fact]
@@ -277,12 +276,11 @@ namespace Aplicacion_Distribuidora.Tests
             using var verificar = _bd.NuevoContexto();
             Assert.Equal(500, ServicioPagos.Cobrado(verificar, pedidoId));
 
-            // La caja de ayer no cambia: los pagos no se borran
-            Assert.Equal(600, CajaDelDia.Armar(verificar, ayer).Neto());
+            // Lo cobrado ayer no cambia: los pagos no se borran
+            Assert.Equal(600, ServicioInicio.CobradoDelDia(verificar, ayer));
             // Hoy: +200 efectivo cobrado, -200 efectivo y -600 transferencia devueltos, +500 transferencia vuelta a cobrar
-            var hoy = CajaDelDia.Armar(verificar, DateTime.Today);
-            Assert.Equal(0, hoy.Neto("Efectivo"));
-            Assert.Equal(-100, hoy.Neto("Transferencia"));
+            Assert.Equal(0, ServicioInicio.CobradoDelDia(verificar, DateTime.Today, "Efectivo"));
+            Assert.Equal(-100, ServicioInicio.CobradoDelDia(verificar, DateTime.Today, "Transferencia"));
         }
 
         [Fact]

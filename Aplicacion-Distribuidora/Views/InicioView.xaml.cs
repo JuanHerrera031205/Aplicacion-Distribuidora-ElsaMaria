@@ -14,11 +14,20 @@ namespace Aplicacion_Distribuidora.Views
     public partial class InicioView : UserControl, IVistaActualizable
     {
         // Alto máximo de una barra del gráfico (tiene que coincidir con las líneas guía del XAML)
-        private const double AltoGrafico = 140;
+        private const double AltoGrafico = 110;
 
-        private static readonly Brush ColorSube = new SolidColorBrush(Color.FromRgb(0xA8, 0xC0, 0x8A));
-        private static readonly Brush ColorBaja = new SolidColorBrush(Color.FromRgb(0xCC, 0x8B, 0x7E));
-        private static readonly Brush ColorIgual = new SolidColorBrush(Color.FromRgb(0x7A, 0x76, 0x6F));
+        // Congelados: así se pueden usar desde cualquier ventana (si no, la segunda vez que se abre el Inicio
+        // en otro hilo, WPF no deja usarlos)
+        private static readonly Brush ColorSube = Congelado(Color.FromRgb(0xA8, 0xC0, 0x8A));
+        private static readonly Brush ColorBaja = Congelado(Color.FromRgb(0xCC, 0x8B, 0x7E));
+        private static readonly Brush ColorIgual = Congelado(Color.FromRgb(0xA9, 0xA5, 0x9D));
+
+        private static Brush Congelado(Color color)
+        {
+            var pincel = new SolidColorBrush(color);
+            pincel.Freeze();
+            return pincel;
+        }
 
         // Para descartar el resultado de una carga si mientras tanto empezó otra más nueva
         private int _cargaActual;
@@ -34,7 +43,7 @@ namespace Aplicacion_Distribuidora.Views
         public event EventHandler VerStockBajoClick;
         public event EventHandler VerClientesConDeudaClick;
         public event EventHandler CopiasSeguridadClick;
-        public event EventHandler VerVentasClick;
+        public event EventHandler VerGananciasClick;
 
         public InicioView(Vendedor vendedor)
         {
@@ -87,18 +96,21 @@ namespace Aplicacion_Distribuidora.Views
             // Tarjetas
             TxtVentasHoy.Text = $"{resumen.VentasHoy:C}";
             MostrarVariacion(resumen.VentasHoy, resumen.VentasAyer);
-            TxtVentasMetodos.Text = $"Efectivo {resumen.EfectivoHoy:C} · transf. {resumen.TransferenciaHoy:C}";
-            TxtDeudaProveedores.Text = $"{resumen.DeudaProveedores:C}";
-            TxtComprasSinPagar.Text = resumen.ComprasSinPagar == 0
-                ? "Todas las compras pagadas"
-                : $"{resumen.ComprasSinPagar} compra(s) sin pagar";
-            TxtPagadoProveedores.Text = $"Pagado este mes: {resumen.PagadoProveedoresMes:C}";
+            // En las tarjetas, sin centavos para que entren en un renglón (el importe exacto está en Reportes de ventas)
+            // Lo que entró hoy en plata: puede ser distinto de lo vendido (pagos de pedidos de otros días,
+            // ventas en cuenta corriente que todavía no se pagaron, devoluciones)
+            TxtCobradoHoy.Text = $"Cobrado hoy: {resumen.CobradoHoy:C0}";
+            TxtCobradoEfectivo.Text = $"En efectivo: {resumen.EfectivoHoy:C0}";
+            TxtCobradoHoy.ToolTip = TxtCobradoEfectivo.ToolTip =
+                $"Cobrado hoy: {resumen.CobradoHoy:C} ({resumen.EfectivoHoy:C} en efectivo y " +
+                $"{resumen.TransferenciaHoy:C} por transferencia). Incluye pagos de pedidos de otros días " +
+                "y descuenta lo devuelto hoy.";
             TxtPedidosPendientes.Text = resumen.PedidosPendientes.ToString();
-            TxtPedidosPendientesDetalle.Text =
-                $"{resumen.PedidosPorPreparar} por preparar, {resumen.PedidosEnPreparacion} en preparación · {resumen.PedidosNuevosHoy} nuevo(s) hoy";
+            TxtPedidosPendientesDetalle.Text = $"{resumen.PedidosPorPreparar} por preparar · {resumen.PedidosEnPreparacion} en prep.";
+            TxtPedidosNuevosHoy.Text = $"{resumen.PedidosNuevosHoy} nuevo(s) hoy";
             TxtEntregasPendientes.Text = resumen.EntregasPendientes.ToString();
             TxtClientesConDeuda.Text = resumen.ClientesConDeuda.ToString();
-            TxtDeudaTotal.Text = $"Deben en total: {resumen.DeudaTotal:C}";
+            TxtDeudaTotal.Text = $"Deben {resumen.DeudaTotal:C0} en total";
             TxtStockBajo.Text = resumen.ProductosStockBajo.ToString();
             TxtSinStock.Text = resumen.ProductosSinStock > 0
                 ? $"{resumen.ProductosSinStock} sin stock"
@@ -141,11 +153,11 @@ namespace Aplicacion_Distribuidora.Views
             }
 
             if (ultima == null)
-                return "Todavía no se hizo ninguna copia de seguridad de los datos.";
+                return "⚠ Todavía no hay copias de seguridad.";
 
             int dias = (hoy - ultima.Value.Date).Days;
             return dias >= ServicioCopias.DiasParaAvisar
-                ? $"Hace {dias} días que no se hace una copia de seguridad de los datos."
+                ? $"⚠ Hace {dias} días sin copia de seguridad."
                 : null;
         }
 
@@ -155,21 +167,24 @@ namespace Aplicacion_Distribuidora.Views
         private void MostrarVariacion(decimal hoy, decimal ayer)
         {
             decimal diferencia = hoy - ayer;
-            string porcentaje = ayer > 0 ? $" ({diferencia / ayer:+0%;-0%})" : "";
+            string porcentaje = ayer > 0 ? $"{Math.Abs(diferencia / ayer):0%}" : "";
 
             if (diferencia > 0)
             {
-                TxtVariacionVentas.Text = $"▲ {diferencia:C}{porcentaje} vs. ayer";
+                TxtVariacionVentas.Text = ayer > 0 ? $"▲ {porcentaje}" : "▲";
+                TxtVariacionVentas.ToolTip = $"{diferencia:C} más que ayer ({ayer:C})";
                 TxtVariacionVentas.Foreground = ColorSube;
             }
             else if (diferencia < 0)
             {
-                TxtVariacionVentas.Text = $"▼ {-diferencia:C}{porcentaje} vs. ayer";
+                TxtVariacionVentas.Text = $"▼ {porcentaje}";
+                TxtVariacionVentas.ToolTip = $"{-diferencia:C} menos que ayer ({ayer:C})";
                 TxtVariacionVentas.Foreground = ColorBaja;
             }
             else
             {
-                TxtVariacionVentas.Text = "Igual que ayer";
+                TxtVariacionVentas.Text = "= ayer";
+                TxtVariacionVentas.ToolTip = "Igual que ayer";
                 TxtVariacionVentas.Foreground = ColorIgual;
             }
         }
@@ -185,8 +200,8 @@ namespace Aplicacion_Distribuidora.Views
                     ? Math.Max(2, (double)(venta.Importe / tope) * AltoGrafico)
                     : 0;
 
-            TxtEjeTope.Text = tope > 0 ? $"{tope:C0}" : "";
-            TxtEjeMitad.Text = tope > 0 ? $"{tope / 2:C0}" : "";
+            TxtEjeTope.Text = tope > 0 ? VentaDia.Corto(tope) : "";
+            TxtEjeMitad.Text = tope > 0 ? VentaDia.Corto(tope / 2) : "";
             LstVentas.ItemsSource = resumen.Ventas;
         }
 
@@ -220,6 +235,6 @@ namespace Aplicacion_Distribuidora.Views
         private void BtnVerStockBajo_Click(object sender, RoutedEventArgs e) => VerStockBajoClick?.Invoke(this, EventArgs.Empty);
         private void BtnVerClientesConDeuda_Click(object sender, RoutedEventArgs e) => VerClientesConDeudaClick?.Invoke(this, EventArgs.Empty);
         private void BtnCopiasSeguridad_Click(object sender, RoutedEventArgs e) => CopiasSeguridadClick?.Invoke(this, EventArgs.Empty);
-        private void BtnVerVentas_Click(object sender, RoutedEventArgs e) => VerVentasClick?.Invoke(this, EventArgs.Empty);
+        private void BtnVerGanancias_Click(object sender, RoutedEventArgs e) => VerGananciasClick?.Invoke(this, EventArgs.Empty);
     }
 }

@@ -62,7 +62,7 @@ namespace Aplicacion_Distribuidora
             inicio.VerClientesConDeudaClick += (s, e) =>
                 MostrarVista(CrearListaClientes, BtnListaClientes).ChkSoloDeudores.IsChecked = true;
             inicio.CopiasSeguridadClick += (s, e) => BtnCopias_Click(s, null);
-            inicio.VerVentasClick += (s, e) => BtnVentas_Click(s, null);
+            inicio.VerGananciasClick += (s, e) => BtnGanancias_Click(s, null);
 
             return inicio;
         }
@@ -75,7 +75,7 @@ namespace Aplicacion_Distribuidora
                 // Después de restaurar, todas las pantallas abiertas tienen datos viejos: se vuelve a iniciar sesión
                 vista.RestauracionTerminada += VolverAlInicioDeSesion;
                 return vista;
-            }, BtnCopias);
+            }, null);
         }
 
         private ConsultarEstadoPedidoView MostrarPedidos() =>
@@ -129,23 +129,9 @@ namespace Aplicacion_Distribuidora
             MostrarVista(() => new MovimientosStockView(), BtnMovimientos);
         }
 
-        // "Compras" de un proveedor abre el historial de compras filtrado por él
-        private ProveedoresView CrearProveedores()
-        {
-            var vista = new ProveedoresView();
-            vista.VerCompras += proveedorId =>
-                MostrarVista(() => new ComprasView(_vendedorActual), BtnCompras).MostrarProveedor(proveedorId);
-            return vista;
-        }
-
-        private void BtnProveedores_Click(object sender, RoutedEventArgs e)
-        {
-            MostrarVista(CrearProveedores, BtnProveedores);
-        }
-
         private void BtnCompras_Click(object sender, RoutedEventArgs e)
         {
-            MostrarVista(() => new ComprasView(_vendedorActual), BtnCompras);
+            MostrarVista(() => new ComprasView(), BtnCompras);
         }
 
         private void BtnGanancias_Click(object sender, RoutedEventArgs e)
@@ -153,7 +139,8 @@ namespace Aplicacion_Distribuidora
             MostrarVista(() => new RentabilidadView(), BtnGanancias);
         }
 
-        // Muestra una vista en el área de contenido y resalta su botón en el menú.
+        // Muestra una vista en el área de contenido y resalta su botón en el menú
+        // (boton: null para las pantallas de Configuración, que no están en el menú lateral).
         // Si la vista ya se había abierto, se reutiliza (con lo escrito) y se actualizan sus datos.
         private T MostrarVista<T>(Func<T> crear, Button boton) where T : UserControl
         {
@@ -173,11 +160,15 @@ namespace Aplicacion_Distribuidora
 
             if (_botonActivo != null)
                 _botonActivo.Background = Brushes.Transparent;
-
-            boton.Background = new SolidColorBrush(
-                (Color)ColorConverter.ConvertFromString("#3B4047"));
             _botonActivo = boton;
-            AbrirSeccionDe(boton);
+            MenuConfiguracion.IsOpen = false;
+
+            if (boton != null)
+            {
+                boton.Background = new SolidColorBrush(
+                    (Color)ColorConverter.ConvertFromString("#3B4047"));
+                AbrirSeccionDe(boton);
+            }
             return (T)vista;
         }
 
@@ -267,22 +258,12 @@ namespace Aplicacion_Distribuidora
 
         private void BtnReportes_Click(object sender, RoutedEventArgs e)
         {
-            MostrarVista(() => new ReportesView(), BtnReportes);
-        }
-
-        private void BtnCaja_Click(object sender, RoutedEventArgs e)
-        {
-            MostrarVista(() => new CajaView(_vendedorActual), BtnCaja);
-        }
-
-        private void BtnVentas_Click(object sender, RoutedEventArgs e)
-        {
-            MostrarVista(() => new VentasView(), BtnVentas);
+            MostrarVista(() => new VentasView(), BtnReportes);
         }
 
         private void BtnUsuarios_Click(object sender, RoutedEventArgs e)
         {
-            MostrarVista(() => new UsuariosView(_vendedorActual), BtnUsuarios);
+            MostrarVista(() => new UsuariosView(_vendedorActual), null);
         }
 
         // ---------- Secciones del menú (PEDIDOS, CLIENTES, ...) que se pliegan y despliegan ----------
@@ -350,9 +331,18 @@ namespace Aplicacion_Distribuidora
             PanelMenu.BeginAnimation(WidthProperty, animacion);
         }
 
+        // ---------- Configuración (arriba a la derecha) ----------
+
+        // Mientras el menú está abierto, el botón no recibe el clic: así tocarlo otra vez lo cierra
+        // (el clic afuera cierra el menú) en lugar de volver a abrirlo
+        private void MenuConfiguracion_Opened(object sender, EventArgs e) => BtnConfiguracion.IsHitTestVisible = false;
+
+        private void MenuConfiguracion_Closed(object sender, EventArgs e) => BtnConfiguracion.IsHitTestVisible = true;
+
         // Vuelve a la pantalla de inicio de sesión (por ejemplo, para que entre otra persona)
         private void BtnCerrarSesion_Click(object sender, RoutedEventArgs e)
         {
+            MenuConfiguracion.IsOpen = false;
             var respuesta = MessageBox.Show("¿Cerrar sesión? Lo que no hayas guardado se pierde.",
                 "Cerrar sesión", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (respuesta != MessageBoxResult.Yes)

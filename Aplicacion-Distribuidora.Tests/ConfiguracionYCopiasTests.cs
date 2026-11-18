@@ -169,8 +169,7 @@ namespace Aplicacion_Distribuidora.Tests
                 try
                 {
                     lock (typeof(System.Windows.Application))
-                        if (System.Windows.Application.Current == null)
-                            new App { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown }.InitializeComponent();
+                        ProteccionDatosReales.CrearApp();
 
                     var principal = new MainWindow(new Vendedor { Id = 1, Usuario = "admin", Rol = "Administrador" });
                     var boton = (System.Windows.Controls.Button)principal.FindName("BtnCopias");
@@ -206,5 +205,18 @@ namespace Aplicacion_Distribuidora.Tests
             using var db = _bd.NuevoContexto();
             Assert.True(db.Pedidos.Any(p => p.Id == pedidoId));
         }
+    
+    // Las pruebas nunca escriben en la carpeta de copias de verdad ni encienden las copias automáticas
+    public class ProteccionDeCopiasTests
+    {
+        [Fact]
+        public void LasPruebasUsanUnaCarpetaDeCopiasTemporal()
+        {
+            Assert.Equal(ProteccionDatosReales.CarpetaCopias, ServicioCopias.Carpeta);
+            Assert.StartsWith(Path.GetTempPath(), ServicioCopias.Carpeta);
+            Assert.NotEqual(ServicioCopias.CarpetaPorDefecto, ServicioCopias.Carpeta);
+            Assert.False(App.EsElPrograma);
+        }
     }
+}
 }

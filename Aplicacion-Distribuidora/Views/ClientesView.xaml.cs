@@ -204,7 +204,6 @@ namespace Aplicacion_Distribuidora.Views
         public string Telefono => Cliente.Telefono;
         public string Direccion => Cliente.Direccion;
         public string FormaDePago => Cliente.FormaDePago;
-        public string ListaPrecios => Cliente.ListaPrecios;
         public bool Activo => Cliente.Activo;
     }
 }

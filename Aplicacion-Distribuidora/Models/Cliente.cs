@@ -4,13 +4,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Aplicacion_Distribuidora.Models
 {
-    public static class ListasPrecios
-    {
-        public const string Minorista = "Minorista";
-        public const string Mayorista = "Mayorista";
-        public static readonly string[] Todas = { Minorista, Mayorista };
-    }
-
     public class Cliente
     {
         public int Id { get; set; }
@@ -21,8 +14,6 @@ namespace Aplicacion_Distribuidora.Models
         public string DNI { get; set; }
         public string FormaDePago { get; set; }
 
-        // "Minorista" o "Mayorista": qué precio se le cobra (ver ServicioPrecios)
-        public string ListaPrecios { get; set; } = Models.ListasPrecios.Minorista;
         // Deuda en cuenta corriente. Se guarda para consultarla rápido (lista de Clientes), pero nunca
         // se suma ni se resta a mano: se recalcula desde los pedidos cada vez que cambia (ServicioPagos.RecalcularSaldo)
         public decimal Saldo { get; set; }

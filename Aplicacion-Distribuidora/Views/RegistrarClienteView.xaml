@@ -170,14 +170,6 @@
                             <ComboBoxItem Content="Cuenta corriente" Tag="CuentaCorriente"/>
                         </ComboBox>
                         <TextBlock x:Name="ErrTipo" Style="{StaticResource ErrorCampo}"/>
-
-                        <!-- Qué precio se le cobra (ver ServicioPrecios). Tag: valor que se guarda en la base -->
-                        <TextBlock Text="Lista de precios" Style="{StaticResource EtiquetaCampo}" Margin="0,10,0,5"/>
-                        <ComboBox x:Name="CmbListaPrecios" Height="36" FontSize="14">
-                            <ComboBoxItem Content="Minorista (precio de lista)" Tag="Minorista" IsSelected="True"/>
-                            <ComboBoxItem Content="Mayorista (precio mayorista)" Tag="Mayorista"/>
-                        </ComboBox>
-                        <TextBlock x:Name="ErrLista" Style="{StaticResource ErrorCampo}"/>
                     </StackPanel>
                 </Grid>
 

@@ -266,16 +266,6 @@ namespace Aplicacion_Distribuidora.Services
                 throw new InvalidOperationException("El costo no puede ser negativo.");
             Importes.ControlarCentavos(datos.Precio, "El precio");
             Importes.ControlarCentavos(datos.Costo, "El costo");
-            if (datos.PrecioMayorista is decimal precioMayorista)
-                Importes.ControlarCentavos(precioMayorista, "El precio mayorista");
-            if (datos.PrecioMayorista.HasValue && datos.PrecioMayorista <= 0)
-                throw new InvalidOperationException("El precio mayorista tiene que ser mayor a cero (o dejalo vacío).");
-            if (datos.PrecioMayorista > datos.Precio)
-                throw new InvalidOperationException("El precio mayorista no puede ser mayor que el precio de lista.");
-            if (datos.CantidadMayorista.HasValue && datos.CantidadMayorista < 2)
-                throw new InvalidOperationException("La cantidad para precio mayorista tiene que ser 2 o más (o dejala vacía).");
-            if (datos.CantidadMayorista.HasValue && !datos.PrecioMayorista.HasValue)
-                throw new InvalidOperationException("Para cobrar precio mayorista por cantidad, cargá el precio mayorista.");
 
             // Nombre + marca identifican al producto: no puede quedar igual a otro (aunque esté dado de baja)
             var otro = BuscarExistente(db, nombre, marca);
@@ -290,8 +280,6 @@ namespace Aplicacion_Distribuidora.Services
             producto.Precio = datos.Precio;
             producto.StockMinimo = datos.StockMinimo;
             producto.Costo = datos.Costo;
-            producto.PrecioMayorista = datos.PrecioMayorista;
-            producto.CantidadMayorista = datos.PrecioMayorista.HasValue ? datos.CantidadMayorista : null;
             CompletarCostoDeVentas(db, producto);
             db.SaveChanges();
             return producto;
@@ -320,8 +308,8 @@ namespace Aplicacion_Distribuidora.Services
         }
 
         // Aumento (o rebaja) de precios de varios productos a la vez, en porcentaje: lo más común cuando
-        // llega una lista de precios nueva del proveedor. El precio mayorista (si tiene) cambia en el mismo
-        // porcentaje. Todo se guarda junto. Devuelve cuántos cambiaron.
+        // llega una lista de precios nueva del proveedor.
+        // Todo se guarda junto. Devuelve cuántos cambiaron.
         public static int ActualizarPrecios(AppDbContext db, IEnumerable<int> productoIds, decimal porcentaje, decimal redondeo)
         {
             var ids = productoIds.Distinct().ToList();
@@ -337,8 +325,7 @@ namespace Aplicacion_Distribuidora.Services
             var productos = db.Productos.Where(p => ids.Contains(p.Id)).ToList();
 
             var sinPrecio = productos
-                .Where(p => PrecioActualizado(p.Precio, porcentaje, redondeo) <= 0
-                         || (p.PrecioMayorista.HasValue && PrecioActualizado(p.PrecioMayorista.Value, porcentaje, redondeo) <= 0))
+                .Where(p => PrecioActualizado(p.Precio, porcentaje, redondeo) <= 0)
                 .Select(p => p.NombreCompleto)
                 .ToList();
             if (sinPrecio.Count > 0)
@@ -350,13 +337,9 @@ namespace Aplicacion_Distribuidora.Services
             foreach (var producto in productos)
             {
                 decimal nuevo = PrecioActualizado(producto.Precio, porcentaje, redondeo);
-                decimal? mayorista = producto.PrecioMayorista.HasValue
-                    ? Math.Min(PrecioActualizado(producto.PrecioMayorista.Value, porcentaje, redondeo), nuevo)
-                    : null;
-                if (nuevo == producto.Precio && mayorista == producto.PrecioMayorista)
+                if (nuevo == producto.Precio)
                     continue;
                 producto.Precio = nuevo;
-                producto.PrecioMayorista = mayorista;
                 cambiados++;
             }
 
@@ -391,8 +374,6 @@ namespace Aplicacion_Distribuidora.Services
         public decimal Precio { get; set; }
         public int StockMinimo { get; set; }
         public decimal Costo { get; set; }
-        public decimal? PrecioMayorista { get; set; }
-        public int? CantidadMayorista { get; set; }
     }
 
     // Línea del ingreso mientras se está armando (todavía no guardada en la base)

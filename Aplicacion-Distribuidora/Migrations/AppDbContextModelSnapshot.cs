@@ -53,13 +53,6 @@ namespace Aplicacion_Distribuidora.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<string>("ListaPrecios")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasDefaultValue("Minorista");
-
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -323,9 +316,6 @@ namespace Aplicacion_Distribuidora.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("tinyint(1)");
 
-                    b.Property<int?>("CantidadMayorista")
-                        .HasColumnType("int");
-
                     b.Property<string>("Categoria")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -347,9 +337,6 @@ namespace Aplicacion_Distribuidora.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<decimal>("Precio")
-                        .HasColumnType("decimal(65,30)");
-
-                    b.Property<decimal?>("PrecioMayorista")
                         .HasColumnType("decimal(65,30)");
 
                     b.Property<int>("Stock")

@@ -240,7 +240,7 @@ namespace Aplicacion_Distribuidora.Views
 
             try
             {
-                ServicioPedidos.AgregarProducto(_lineas, producto, cantidad, Disponible(producto.Id), ClienteMayorista);
+                ServicioPedidos.AgregarProducto(_lineas, producto, cantidad, Disponible(producto.Id));
 
                 // Un producto que ya tenía el pedido (y se había quitado) vuelve con el precio al que se vendió
                 var linea = _lineas.First(l => l.ProductoId == producto.Id);
@@ -287,7 +287,7 @@ namespace Aplicacion_Distribuidora.Views
 
             try
             {
-                ServicioPedidos.CambiarCantidad(_lineas, linea.ProductoId, cantidad, Disponible(linea.ProductoId), ClienteMayorista);
+                ServicioPedidos.CambiarCantidad(_lineas, linea.ProductoId, cantidad, Disponible(linea.ProductoId));
             }
             catch (InvalidOperationException ex)
             {
@@ -313,8 +313,6 @@ namespace Aplicacion_Distribuidora.Views
         }
 
         private DateTime FechaEntregaElegida => (DpFechaEntrega.SelectedDate ?? _pedido?.FechaEntrega ?? DateTime.Today).Date;
-
-        private bool ClienteMayorista => ServicioPrecios.EsMayorista(_pedido?.Cliente);
 
         private string TipoEntregaElegido => (CmbTipoEntrega.SelectedItem as ComboBoxItem)?.Tag as string;
 

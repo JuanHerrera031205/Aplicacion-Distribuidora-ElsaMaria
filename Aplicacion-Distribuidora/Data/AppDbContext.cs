@@ -91,9 +91,8 @@ namespace Aplicacion_Distribuidora.Data
             movimiento.HasIndex(m => m.Fecha);
             movimiento.HasOne(m => m.Compra).WithMany().HasForeignKey(m => m.CompraId).OnDelete(DeleteBehavior.Restrict);
 
-            // Listas de precios y fecha de entrega
+            // Dirección de entrega
             modelBuilder.Entity<Pedido>().Property(p => p.DireccionEntrega).HasMaxLength(200);
-            modelBuilder.Entity<Cliente>().Property(c => c.ListaPrecios).HasMaxLength(20).HasDefaultValue(ListasPrecios.Minorista);
 
             // Compras. Un producto con compras no se borra (se da de baja); las líneas de una compra sí se borran con ella.
             modelBuilder.Entity<Compra>().HasOne(c => c.Vendedor).WithMany().OnDelete(DeleteBehavior.Restrict);

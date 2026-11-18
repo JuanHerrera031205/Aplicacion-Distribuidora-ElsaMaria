@@ -33,8 +33,6 @@ namespace Aplicacion_Distribuidora.Views
             CargarProductos();
         }
 
-        private bool ClienteMayorista => ServicioPrecios.EsMayorista(_clienteSeleccionado);
-
         // Venta a un cliente no registrado (se le crea un cliente anónimo con código al confirmar)
         private bool EsAnonimo => ChkAnonimo.IsChecked == true;
 
@@ -51,10 +49,9 @@ namespace Aplicacion_Distribuidora.Views
             if (EsAnonimo)
             {
                 TxtInfoCliente.Text = $"Se registra como \"{ServicioClientes.NombreAnonimo}\" con un código nuevo " +
-                                      $"({ServicioClientes.PrefijoAnonimo}…) que queda guardado con la venta. Precio minorista.";
+                                      $"({ServicioClientes.PrefijoAnonimo}…) que queda guardado con la venta.";
                 TxtInfoCliente.Visibility = Visibility.Visible;
                 MostrarTipoCliente("Contado");
-                TxtListaPrecios.Text = "Lista: minorista";
             }
             else
             {
@@ -62,7 +59,6 @@ namespace Aplicacion_Distribuidora.Views
                 MostrarTipoCliente(null);
             }
 
-            ServicioPrecios.Recalcular(_detalles, false);
             ActualizarListaProductos();
         }
 
@@ -171,9 +167,6 @@ namespace Aplicacion_Distribuidora.Views
             TxtInfoCliente.Text = $"Cliente: {cliente.NombreCompleto} | DNI: {cliente.DNI}";
             TxtInfoCliente.Visibility = Visibility.Visible;
             MostrarTipoCliente(cliente.FormaDePago);
-
-            // Los precios dependen de la lista del cliente: se recalcula lo que ya se agregó
-            ServicioPrecios.Recalcular(_detalles, ClienteMayorista);
             ActualizarListaProductos();
         }
 
@@ -204,13 +197,6 @@ namespace Aplicacion_Distribuidora.Views
             ItemCobroDespues.Visibility = EsAnonimo ? Visibility.Collapsed : Visibility.Visible;
             CmbCobro.SelectedIndex = EsAnonimo ? 1 : 0;
             MostrarDireccionEntrega();
-
-            // Corto, al lado del título "Tipo de cliente"; la explicación, al pasar el mouse
-            TxtListaPrecios.Text = tipo == null ? ""
-                : ClienteMayorista ? "Lista: mayorista"
-                : "Lista: minorista";
-            TxtListaPrecios.ToolTip = tipo == null || ClienteMayorista ? null
-                : "Los productos con precio por cantidad bajan solos al llegar a esa cantidad.";
         }
 
         private void MostrarSugerencias(List<Cliente> clientes)
@@ -232,7 +218,6 @@ namespace Aplicacion_Distribuidora.Views
                 _clienteSeleccionado = null;
                 TxtInfoCliente.Visibility = Visibility.Collapsed;
                 MostrarTipoCliente(null);
-                ServicioPrecios.Recalcular(_detalles, false);
                 ActualizarListaProductos();
             }
 
@@ -321,7 +306,7 @@ namespace Aplicacion_Distribuidora.Views
 
             try
             {
-                ServicioPedidos.AgregarProducto(_detalles, producto, cantidad, clienteMayorista: ClienteMayorista);
+                ServicioPedidos.AgregarProducto(_detalles, producto, cantidad);
             }
             catch (InvalidOperationException ex)
             {
@@ -433,15 +418,13 @@ namespace Aplicacion_Distribuidora.Views
                     ? $"{ServicioClientes.NombreAnonimo} (no registrado: se le asigna un código nuevo)"
                     : $"{_clienteSeleccionado.NombreCompleto} (DNI {_clienteSeleccionado.DNI})")
                 .Dato("Tipo de cliente", TextoPantalla.Mostrar(anonimo ? "Contado" : _clienteSeleccionado.FormaDePago))
-                .Dato("Lista de precios", anonimo ? ListasPrecios.Minorista : _clienteSeleccionado.ListaPrecios)
                 .Dato("Entrega", $"{(CmbTipoEntrega.SelectedItem as ComboBoxItem)?.Content} · {entrega:dddd dd/MM/yyyy}")
                 .Dato("Dirección de entrega", EsEnvio ? TxtDireccionEntrega.Text.Trim() : null)
                 .Dato("Productos", $"{_detalles.Count} producto(s), {_detalles.Sum(d => d.Cantidad)} unidades")
                 .Dato("Cobro", string.IsNullOrEmpty(cobro)
                     ? (_clienteSeleccionado.FormaDePago == "CuentaCorriente" ? "Se suma a su cuenta corriente" : "Se cobra después")
                     : $"Paga ahora: {cobro}")
-                .Lineas(_detalles.Select(d => $"{d.Cantidad} × {d.NombreProducto} — {d.PrecioUnitario:C} c/u = {d.Subtotal:C}" +
-                                              (d.EsPrecioMayorista ? " (mayorista)" : "")))
+                .Lineas(_detalles.Select(d => $"{d.Cantidad} × {d.NombreProducto} — {d.PrecioUnitario:C} c/u = {d.Subtotal:C}"))
                 .Total($"Total: {_detalles.Sum(d => d.Subtotal):C}")
                 .Aviso(TxtAvisoStock.Visibility == Visibility.Visible ? TxtAvisoStock.Text.TrimStart('⚠', ' ') : null)
                 .Boton("✔ Registrar pedido");

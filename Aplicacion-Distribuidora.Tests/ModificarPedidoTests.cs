@@ -337,7 +337,7 @@ namespace Aplicacion_Distribuidora.Tests
         {
             var lineas = new List<DetallePedidoTemp>
             {
-                new DetallePedidoTemp { ProductoId = 1, NombreProducto = "Agua", Cantidad = 2, PrecioLista = 10, PrecioUnitario = 10, Subtotal = 20 }
+                new DetallePedidoTemp { ProductoId = 1, NombreProducto = "Agua", Cantidad = 2, PrecioUnitario = 10, Subtotal = 20 }
             };
 
             Assert.Throws<InvalidOperationException>(() => ServicioPedidos.CambiarCantidad(lineas, 1, 0, 10));

@@ -160,13 +160,9 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Solo lectura: se completa con el tipo del cliente elegido y no se puede cambiar acá.
-                 Al lado del título, la lista de precios del cliente. -->
+            <!-- Solo lectura: se completa con el tipo del cliente elegido y no se puede cambiar acá. -->
             <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                <DockPanel Margin="0,0,0,3">
-                    <TextBlock x:Name="TxtListaPrecios" DockPanel.Dock="Right" Foreground="#A9A59D" FontSize="13"/>
-                    <TextBlock Text="Tipo de Cliente" Foreground="#CFCAC1"/>
-                </DockPanel>
+                <TextBlock Text="Tipo de Cliente" Foreground="#CFCAC1" Margin="0,0,0,3"/>
                 <Border Height="36"
                         Background="#2B2E33"
                         BorderBrush="#3B4047"
@@ -301,7 +297,6 @@
                     <DataGridTextColumn Header="Producto" Binding="{Binding NombreProducto}" Width="*" MinWidth="160"/>
                     <DataGridTextColumn Header="Cantidad" Binding="{Binding Cantidad}" Width="75"/>
                     <DataGridTextColumn Header="Precio Unit." Binding="{Binding PrecioUnitario, StringFormat=\{0:C\}}" Width="95"/>
-                    <DataGridCheckBoxColumn Header="Mayorista" Binding="{Binding EsPrecioMayorista, Mode=OneWay}" Width="80"/>
                     <DataGridTextColumn Header="Subtotal" Binding="{Binding Subtotal, StringFormat=\{0:C\}}" Width="95"/>
                     <!-- Quitar una línea sin tener que cancelar todo el pedido (como en Registrar productos) -->
                     <DataGridTemplateColumn Width="Auto">

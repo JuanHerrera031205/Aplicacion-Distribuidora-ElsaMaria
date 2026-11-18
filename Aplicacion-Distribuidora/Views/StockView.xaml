@@ -101,7 +101,6 @@
                             <DataGridTextColumn Header="Marca" Binding="{Binding Marca}" Width="*" MinWidth="90" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria}" Width="95" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Precio" Binding="{Binding Precio, StringFormat=\{0:C\}}" Width="90" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Mayorista" Binding="{Binding PrecioMayorista, StringFormat=\{0:C\}, TargetNullValue=-}" Width="90" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Costo" Binding="{Binding Costo, StringFormat=\{0:C\}}" Width="85" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="60" IsReadOnly="True"/>
                             <DataGridTextColumn x:Name="ColumnaMinimo" Header="Mínimo ✎" Binding="{Binding StockMinimo, UpdateSourceTrigger=Explicit}" Width="75"

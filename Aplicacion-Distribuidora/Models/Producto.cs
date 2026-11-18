@@ -12,13 +12,8 @@ namespace Aplicacion_Distribuidora.Models
         public string Nombre { get; set; }
         public string Marca { get; set; }
         public string Categoria { get; set; }
-        // Precio de venta (lista minorista)
+        // Precio de venta (la empresa vende solo a precio minorista)
         public decimal Precio { get; set; }
-
-        // Lista mayorista (opcional). Se cobra a los clientes mayoristas y, si se indica CantidadMayorista,
-        // a cualquier cliente que lleve esa cantidad o más. Ver ServicioPrecios.
-        public decimal? PrecioMayorista { get; set; }
-        public int? CantidadMayorista { get; set; }
 
         // Lo que costó la última compra (por unidad). Sirve para calcular la ganancia de cada venta.
         public decimal Costo { get; set; }

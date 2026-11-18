@@ -83,7 +83,6 @@ namespace Aplicacion_Distribuidora.Services
             cliente.Telefono = datos.Telefono.ToString();
             cliente.Direccion = datos.Direccion.ToString();
             cliente.FormaDePago = datos.TipoDeCliente;
-            cliente.ListaPrecios = datos.ListaPrecios;
         }
 
         // Si el DNI es de un cliente dado de baja, no se crea otro: se lo reactiva con los datos nuevos
@@ -132,7 +131,7 @@ namespace Aplicacion_Distribuidora.Services
         public const string PrefijoAnonimo = "ANON-";
 
         // Crea un comprador no registrado con el código que sigue (ANON-000001, ANON-000002...).
-        // De contado y minorista: paga en el momento. El código no se repite (la base lo asegura: va en DNI).
+        // De contado: paga en el momento. El código no se repite (la base lo asegura: va en DNI).
         public static Cliente CrearAnonimo(AppDbContext db)
         {
             int ultimo = db.Clientes
@@ -153,7 +152,6 @@ namespace Aplicacion_Distribuidora.Services
                 Direccion = "",
                 Telefono = "",
                 FormaDePago = "Contado",
-                ListaPrecios = ListasPrecios.Minorista,
                 Saldo = 0,
                 Activo = true
             };

@@ -83,7 +83,7 @@ Junto a `Aplicacion-Distribuidora.exe` tiene que haber un archivo **`configuraci
    - **Contraseña:** `Cambiar.123`
 2. Cambiar la contraseña enseguida: en **⚙ Configuración → Usuarios** (arriba a la derecha), sección **🔑 Cambiar mi contraseña**. Ahí también se puede cambiar el nombre de usuario.
 3. En **⚙ Configuración → Usuarios**: completar los datos reales del administrador y crear una cuenta para cada integrante de la familia (todas ven todo el programa).
-4. En **Administración → Copias de seguridad**: hacer la primera copia.
+4. En **⚙ Configuración → Copias de seguridad**: hacer la primera copia.
 
 > Si se restauró una copia de otra PC, la cuenta `admin` no se crea: se entra con los mismos usuarios y contraseñas que en la otra PC.
 
@@ -91,7 +91,7 @@ Junto a `Aplicacion-Distribuidora.exe` tiene que haber un archivo **`configuraci
 
 ## Pasar los datos desde otra PC
 
-1. **En la PC vieja:** abrir el programa como administrador → **Administración → Copias de seguridad → "Guardar una copia en otro lugar (pendrive)…"** y guardarla en un pendrive.
+1. **En la PC vieja:** abrir el programa → **⚙ Configuración** (arriba a la derecha) **→ Copias de seguridad → "Guardar una copia en otro lugar (pendrive)…"** y guardarla en un pendrive.
 2. **En la PC nueva:** en el paso 2, cuando pregunta por la copia de seguridad, arrastrar ese archivo `.sql`.
 
 El instalador restaura la copia y, si es de una versión anterior del programa, actualiza las tablas. Si la base de la PC nueva ya tenía datos, **se reemplazan por los de la copia**.

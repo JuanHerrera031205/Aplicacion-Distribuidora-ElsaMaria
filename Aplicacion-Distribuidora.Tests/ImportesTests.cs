@@ -145,7 +145,7 @@ namespace Aplicacion_Distribuidora.Tests
 
         // ---------- Todas las pantallas dicen lo mismo ----------
 
-        // Un día con ventas de todo tipo: contado y cuenta corriente, precio mayorista, pagos en partes,
+        // Un día con ventas de todo tipo: contado y cuenta corriente, pagos en partes,
         // un pedido modificado con devolución, uno cancelado y el pago de una deuda de otro día.
         // Los importes que representan lo mismo tienen que dar igual en todas las pantallas.
         [Fact]
@@ -154,14 +154,12 @@ namespace Aplicacion_Distribuidora.Tests
             var vendedor = _bd.CrearVendedor("v");
             var ana = _bd.CrearCliente("Ana", "Contado");
             var luis = _bd.CrearCliente("Luis", "CuentaCorriente");
-            var mayorista = _bd.CrearCliente("Kiosco", "Contado");
+            var clienteKiosco = _bd.CrearCliente("Kiosco", "Contado");
             var agua = _bd.CrearProducto("A1", 100, 100);
             var soda = _bd.CrearProducto("S1", 250, 100);
             using (var db = _bd.NuevoContexto())
             {
-                db.Clientes.Find(mayorista.Id).ListaPrecios = ListasPrecios.Mayorista;
-                var p = db.Productos.Find(agua.Id);
-                p.PrecioMayorista = 80; p.CantidadMayorista = 6; p.Costo = 50;
+                db.Productos.Find(agua.Id).Costo = 50;
                 db.Productos.Find(soda.Id).Costo = 150;
                 db.SaveChanges();
             }
@@ -177,10 +175,10 @@ namespace Aplicacion_Distribuidora.Tests
             }
 
             int contado = Vender(ana, vendedor, (agua, 3), (soda, 2));                           // 300 + 500 = 800
-            int porCantidad = Vender(ana, vendedor, (agua, 6));                                  // 6 × 80 = 480 (mayorista por cantidad)
+            int porCantidad = Vender(ana, vendedor, (agua, 6));                                  // 6 × 100 = 600 (siempre precio de venta)
             int cuentaCorriente = Vender(luis, vendedor, (soda, 4));                             // 1000, sin pagar
-            int kiosco = Vender(mayorista, vendedor, (agua, 2), true);                           // 2 × 80 = 160
-            int aModificar = Vender(ana, vendedor, (agua, 10));                                  // 10 × 80 = 800 → baja a 4 × 80 = 320 (conserva su precio)
+            int kiosco = Vender(clienteKiosco, vendedor, (agua, 2));                             // 2 × 100 = 200
+            int aModificar = Vender(ana, vendedor, (agua, 10));                                  // 10 × 100 = 1000 → baja a 4 × 100 = 400
             int cancelado = Vender(ana, vendedor, (soda, 1));                                    // 250, se paga y se cancela
 
             using (var db = _bd.NuevoContexto())
@@ -188,10 +186,10 @@ namespace Aplicacion_Distribuidora.Tests
                 ServicioPagos.Registrar(db, deAyer, "Efectivo");                    // 200
                 ServicioPagos.Registrar(db, contado, "Efectivo", 300);
                 ServicioPagos.Registrar(db, contado, "Transferencia", 500);         // pagado
-                ServicioPagos.Registrar(db, porCantidad, "Transferencia", 100);     // parcial: faltan 380
+                ServicioPagos.Registrar(db, porCantidad, "Transferencia", 100);     // parcial: faltan 500
                 ServicioPagos.Registrar(db, cuentaCorriente, "Efectivo", 250);      // a cuenta: faltan 750
-                ServicioPagos.Registrar(db, kiosco, "Efectivo");                    // 160
-                ServicioPagos.Registrar(db, aModificar, "Efectivo");                // 800
+                ServicioPagos.Registrar(db, kiosco, "Efectivo");                    // 200
+                ServicioPagos.Registrar(db, aModificar, "Efectivo");                // 1000
                 ServicioPagos.Registrar(db, cancelado, "Transferencia");            // 250
                 ServicioPedidos.Cancelar(db, cancelado);                            // se devuelven 250
             }
@@ -201,14 +199,14 @@ namespace Aplicacion_Distribuidora.Tests
                 var lineas = ServicioPedidos.LineasDelPedido(pedido);
                 ServicioPedidos.CambiarCantidad(lineas, agua.Id, 4, disponible: 100);
                 var resultado = ServicioPedidos.Modificar(db, aModificar, "Retiro", lineas);
-                Assert.Equal(800 - 4 * 80, resultado.ADevolver);   // conserva el precio al que se vendió (80)
+                Assert.Equal(1000 - 4 * 100, resultado.ADevolver);   // conserva el precio al que se vendió (100)
             }
 
             using var verificar = _bd.NuevoContexto();
             var hoy = DateTime.Today;
 
-            // Vendido hoy: 800 + 480 + 1000 + 160 + 320 (el modificado) = 2760; el cancelado y el de ayer no cuentan
-            const decimal vendido = 800 + 480 + 1000 + 160 + 320;
+            // Vendido hoy: 800 + 600 + 1000 + 200 + 400 (el modificado) = 3000; el cancelado y el de ayer no cuentan
+            const decimal vendido = 800 + 600 + 1000 + 200 + 400;
             var reporte = ServicioVentas.Armar(verificar, hoy, hoy);
             var ganancias = ServicioRentabilidad.Calcular(verificar, hoy, hoy);
             var inicio = ServicioInicio.Armar(verificar, hoy);
@@ -224,30 +222,30 @@ namespace Aplicacion_Distribuidora.Tests
             Assert.Equal(15 * 50 + 6 * 150, ganancias.Costo);
             Assert.Equal(vendido - (15 * 50 + 6 * 150), ganancias.Ganancia);
 
-            // Falta cobrar de lo vendido hoy: 380 (parcial) + 750 (cuenta corriente)
-            Assert.Equal(380 + 750, reporte.SinCobrar);
+            // Falta cobrar de lo vendido hoy: 500 (parcial) + 750 (cuenta corriente)
+            Assert.Equal(500 + 750, reporte.SinCobrar);
             // Cobrado de esas ventas: lo vendido menos lo que falta
             Assert.Equal(vendido - reporte.SinCobrar, reporte.Efectivo + reporte.Transferencia);
 
             // Plata que entró hoy: todos los pagos de hoy (incluido el de ayer) menos lo devuelto hoy
-            //   efectivo: 200 + 300 + 250 + 160 + 800 − 480 (devolución del modificado) = 1230
+            //   efectivo: 200 + 300 + 250 + 200 + 1000 − 600 (devolución del modificado) = 1350
             //   transferencia: 500 + 100 + 250 − 250 (devolución del cancelado) = 600
-            Assert.Equal(1230, inicio.EfectivoHoy);
+            Assert.Equal(1350, inicio.EfectivoHoy);
             Assert.Equal(600, inicio.TransferenciaHoy);
-            Assert.Equal(1830, inicio.CobradoHoy);
+            Assert.Equal(1950, inicio.CobradoHoy);
 
             // Deudas: lo mismo en Clientes, en la ficha, en el saldo de cuenta corriente y en el comprobante
             var deudas = ServicioPagos.DeudaPorCliente(verificar);
-            Assert.Equal(380, deudas[ana.Id]);
+            Assert.Equal(500, deudas[ana.Id]);
             Assert.Equal(750, deudas[luis.Id]);
-            Assert.False(deudas.ContainsKey(mayorista.Id));
-            Assert.Equal(380, FichaCliente.Armar(verificar, ana.Id).Debe);
+            Assert.False(deudas.ContainsKey(clienteKiosco.Id));
+            Assert.Equal(500, FichaCliente.Armar(verificar, ana.Id).Debe);
             Assert.Equal(750, FichaCliente.Armar(verificar, luis.Id).Debe);
             Assert.Equal(750, verificar.Clientes.Find(luis.Id).Saldo);
             Assert.Equal(750, ServicioPagos.Deuda(verificar, "CuentaCorriente"));
-            Assert.Equal(380, ServicioPagos.Deuda(verificar, "Contado"));
-            Assert.Equal(380 + 750, inicio.DeudaTotal);
-            Assert.Equal(380, ServicioDocumentos.Comprobante(verificar, porCantidad).Falta);
+            Assert.Equal(500, ServicioPagos.Deuda(verificar, "Contado"));
+            Assert.Equal(500 + 750, inicio.DeudaTotal);
+            Assert.Equal(500, ServicioDocumentos.Comprobante(verificar, porCantidad).Falta);
             Assert.Equal(0, ServicioDocumentos.Comprobante(verificar, aModificar).Falta);
 
             // Cada pedido: su total es la suma de sus líneas
@@ -261,17 +259,11 @@ namespace Aplicacion_Distribuidora.Tests
             return db.Productos.Find(id);
         }
 
-        private int Vender(Cliente cliente, Vendedor vendedor, params (Producto Producto, int Cantidad)[] lineas) =>
-            Vender(cliente, vendedor, lineas, false);
-
-        private int Vender(Cliente cliente, Vendedor vendedor, (Producto Producto, int Cantidad) linea, bool mayorista) =>
-            Vender(cliente, vendedor, new[] { linea }, mayorista);
-
-        private int Vender(Cliente cliente, Vendedor vendedor, (Producto Producto, int Cantidad)[] lineas, bool mayorista)
+        private int Vender(Cliente cliente, Vendedor vendedor, params (Producto Producto, int Cantidad)[] lineas)
         {
             var detalles = new List<DetallePedidoTemp>();
             foreach (var (producto, cantidad) in lineas)
-                ServicioPedidos.AgregarProducto(detalles, producto, cantidad, clienteMayorista: mayorista);
+                ServicioPedidos.AgregarProducto(detalles, producto, cantidad);
             using var db = _bd.NuevoContexto();
             return ServicioPedidos.Registrar(db, cliente.Id, vendedor.Id, "Retiro", detalles).Id;
         }

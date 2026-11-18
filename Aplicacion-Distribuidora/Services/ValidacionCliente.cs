@@ -15,7 +15,6 @@ namespace Aplicacion_Distribuidora.Services
         public Telefono Telefono { get; set; } = new Telefono();
         public Direccion Direccion { get; set; } = new Direccion();
         public string TipoDeCliente { get; set; } = "";
-        public string ListaPrecios { get; set; } = Models.ListasPrecios.Minorista;
     }
 
     // Teléfono argentino separado en partes. Se guarda en la base como un único texto,
@@ -208,8 +207,6 @@ namespace Aplicacion_Distribuidora.Services
 
             if (d.TipoDeCliente != "Contado" && d.TipoDeCliente != "CuentaCorriente")
                 errores["Tipo"] = "Elegí el tipo de cliente.";
-            if (!Models.ListasPrecios.Todas.Contains(d.ListaPrecios))
-                errores["Lista"] = "Elegí la lista de precios.";
 
             return errores;
         }

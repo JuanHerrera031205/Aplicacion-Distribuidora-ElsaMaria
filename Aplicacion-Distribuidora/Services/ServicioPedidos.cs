@@ -16,9 +16,9 @@ namespace Aplicacion_Distribuidora.Services
         // y controla el stock contra la cantidad total (no línea por línea).
         // disponible: unidades que se pueden usar. Al registrar es el stock; al modificar un pedido es el stock
         // más lo que ese mismo pedido ya tenía reservado (null = el stock del producto).
-        // clienteMayorista: el precio sale de la lista del cliente y de la cantidad (ver ServicioPrecios).
+        // Se cobra siempre el precio de venta del producto (la empresa vende solo a precio minorista).
         public static void AgregarProducto(List<DetallePedidoTemp> detalles, Producto producto, int cantidad,
-            int? disponible = null, bool clienteMayorista = false)
+            int? disponible = null)
         {
             if (cantidad <= 0)
                 throw new InvalidOperationException("Ingresá una cantidad válida.");
@@ -37,23 +37,19 @@ namespace Aplicacion_Distribuidora.Services
 
             if (existente != null)
             {
-                // Al llevar más unidades puede pasar a precio mayorista
                 existente.Cantidad = cantidadTotal;
-                ServicioPrecios.Aplicar(existente, clienteMayorista);
+                existente.Subtotal = existente.PrecioUnitario * existente.Cantidad;
                 return;
             }
 
-            var linea = new DetallePedidoTemp
+            detalles.Add(new DetallePedidoTemp
             {
                 ProductoId = producto.Id,
                 NombreProducto = producto.NombreCompleto,
                 Cantidad = cantidad,
-                PrecioLista = producto.Precio,
-                PrecioMayorista = producto.PrecioMayorista,
-                CantidadMayorista = producto.CantidadMayorista
-            };
-            ServicioPrecios.Aplicar(linea, clienteMayorista);
-            detalles.Add(linea);
+                PrecioUnitario = producto.Precio,
+                Subtotal = producto.Precio * cantidad
+            });
         }
 
         // Guarda el pedido, sus productos, el descuento de stock y la deuda del cliente.
@@ -78,7 +74,6 @@ namespace Aplicacion_Distribuidora.Services
             var cliente = db.Clientes.Find(clienteId);
             if (cliente == null || !cliente.Activo)
                 throw new InvalidOperationException("El cliente seleccionado ya no existe o fue dado de baja.");
-            bool mayorista = ServicioPrecios.EsMayorista(cliente);
 
             // Se vuelven a leer stock y precio de la base: pudieron cambiar desde que se armó el pedido
             var productos = new Dictionary<int, Producto>();
@@ -93,14 +88,11 @@ namespace Aplicacion_Distribuidora.Services
                     throw new InvalidOperationException(
                         $"No hay suficiente stock de \"{producto.NombreCompleto}\". Stock disponible: {producto.Stock}");
 
-                // Precio que corresponde hoy, con la lista del cliente y la cantidad
-                decimal precio = ServicioPrecios.Precio(producto, mayorista, detalle.Cantidad);
+                // Precio de venta que tiene hoy el producto
+                decimal precio = producto.Precio;
                 if (precio != detalle.PrecioUnitario)
                 {
                     preciosCambiados.Add($"{producto.NombreCompleto}: {detalle.PrecioUnitario:C} → {precio:C}");
-                    detalle.PrecioLista = producto.Precio;
-                    detalle.PrecioMayorista = producto.PrecioMayorista;
-                    detalle.CantidadMayorista = producto.CantidadMayorista;
                     detalle.PrecioUnitario = precio;
                     detalle.Subtotal = precio * detalle.Cantidad;
                 }
@@ -306,8 +298,7 @@ namespace Aplicacion_Distribuidora.Services
 
         // Cambia la cantidad de una línea del pedido que se está armando o modificando.
         // disponible: lo mismo que en AgregarProducto.
-        public static void CambiarCantidad(List<DetallePedidoTemp> detalles, int productoId, int cantidad, int disponible,
-            bool clienteMayorista = false)
+        public static void CambiarCantidad(List<DetallePedidoTemp> detalles, int productoId, int cantidad, int disponible)
         {
             var linea = detalles.FirstOrDefault(d => d.ProductoId == productoId)
                 ?? throw new InvalidOperationException("El producto ya no está en el pedido.");
@@ -318,7 +309,7 @@ namespace Aplicacion_Distribuidora.Services
                 throw new InvalidOperationException($"No hay suficiente stock. Stock disponible: {disponible}");
 
             linea.Cantidad = cantidad;
-            ServicioPrecios.Aplicar(linea, clienteMayorista);
+            linea.Subtotal = linea.PrecioUnitario * linea.Cantidad;
         }
 
         public static void ControlarFechaEntrega(DateTime fechaEntrega)
@@ -365,7 +356,6 @@ namespace Aplicacion_Distribuidora.Services
             var entrega = (fechaEntrega ?? pedido.FechaEntrega).Date;
             if (entrega != pedido.FechaEntrega.Date)
                 ControlarFechaEntrega(entrega);
-            bool mayorista = ServicioPrecios.EsMayorista(pedido.Cliente);
 
             var originales = pedido.Detalles
                 .GroupBy(d => d.ProductoId)
@@ -390,13 +380,10 @@ namespace Aplicacion_Distribuidora.Services
                     if (!producto.Activo)
                         throw new InvalidOperationException($"El producto \"{producto.NombreCompleto}\" fue dado de baja.");
 
-                    decimal precio = ServicioPrecios.Precio(producto, mayorista, detalle.Cantidad);
+                    decimal precio = producto.Precio;
                     if (precio != detalle.PrecioUnitario)
                     {
                         preciosCambiados.Add($"{producto.NombreCompleto}: {detalle.PrecioUnitario:C} → {precio:C}");
-                        detalle.PrecioLista = producto.Precio;
-                        detalle.PrecioMayorista = producto.PrecioMayorista;
-                        detalle.CantidadMayorista = producto.CantidadMayorista;
                         detalle.PrecioUnitario = precio;
                     }
                 }
@@ -509,15 +496,7 @@ namespace Aplicacion_Distribuidora.Services
         public decimal PrecioUnitario { get; set; }
         public decimal Subtotal { get; set; }
 
-        // Precios del producto, para recalcular la línea si cambia la cantidad o el cliente (ver ServicioPrecios)
-        public decimal PrecioLista { get; set; }
-        public decimal? PrecioMayorista { get; set; }
-        public int? CantidadMayorista { get; set; }
-
         // Línea de un pedido ya guardado: conserva el precio al que se vendió aunque cambie la cantidad
         public bool PrecioFijo { get; set; }
-
-        // Se cobra a precio mayorista (para mostrarlo en la tabla)
-        public bool EsPrecioMayorista => !PrecioFijo && PrecioMayorista.HasValue && PrecioUnitario == PrecioMayorista && PrecioUnitario != PrecioLista;
     }
 }

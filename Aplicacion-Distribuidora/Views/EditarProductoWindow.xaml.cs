@@ -40,8 +40,6 @@ namespace Aplicacion_Distribuidora.Views
             TxtPrecio.Text = producto.Precio.ToString("0.##", CultureInfo.CurrentCulture);
             TxtMinimo.Text = producto.StockMinimo.ToString();
             TxtCosto.Text = producto.Costo > 0 ? producto.Costo.ToString("0.##", CultureInfo.CurrentCulture) : "";
-            TxtPrecioMayorista.Text = producto.PrecioMayorista?.ToString("0.##", CultureInfo.CurrentCulture) ?? "";
-            TxtCantidadMayorista.Text = producto.CantidadMayorista?.ToString() ?? "";
             ActualizarMargen();
         }
 
@@ -60,9 +58,7 @@ namespace Aplicacion_Distribuidora.Views
                 return;
             }
             decimal ganancia = precio - costo;
-            TxtMargen.Text = $"Ganancia por unidad: {ganancia:C} ({ganancia / precio * 100:0.#} % del precio)" +
-                             (ConversorNumeros.TryParseDecimal(TxtPrecioMayorista.Text, out decimal mayorista) && mayorista > 0
-                                 ? $" · al mayorista: {mayorista - costo:C}" : "");
+            TxtMargen.Text = $"Ganancia por unidad: {ganancia:C} ({ganancia / precio * 100:0.#} % del precio)";
             TxtMargen.Foreground = new System.Windows.Media.SolidColorBrush(
                 (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(ganancia > 0 ? "#A8C08A" : "#CC8B7E"));
         }
@@ -100,32 +96,12 @@ namespace Aplicacion_Distribuidora.Views
                 return;
             }
 
-            // Costo y precios mayoristas son opcionales: vacío = sin costo / sin precio mayorista
+            // El costo es opcional: vacío = sin costo
             decimal costo = 0;
             if (TxtCosto.Text.Trim() != "" && (!ConversorNumeros.TryParseDecimal(TxtCosto.Text, out costo) || costo < 0))
             {
                 MostrarError("El costo no es válido.");
                 return;
-            }
-            decimal? mayorista = null;
-            if (TxtPrecioMayorista.Text.Trim() != "")
-            {
-                if (!ConversorNumeros.TryParseDecimal(TxtPrecioMayorista.Text, out decimal valor) || valor <= 0)
-                {
-                    MostrarError("El precio mayorista no es válido.");
-                    return;
-                }
-                mayorista = valor;
-            }
-            int? desde = null;
-            if (TxtCantidadMayorista.Text.Trim() != "")
-            {
-                if (!int.TryParse(TxtCantidadMayorista.Text.Trim(), out int valor))
-                {
-                    MostrarError("La cantidad para precio mayorista no es válida.");
-                    return;
-                }
-                desde = valor;
             }
 
             // Solo se muestra lo que cambia
@@ -136,8 +112,6 @@ namespace Aplicacion_Distribuidora.Views
                 .Dato("Marca", Cambio(_producto.Marca, TextoPantalla.Normalizar(CmbMarca.Text)))
                 .Dato("Categoría", Cambio(_producto.Categoria, TextoPantalla.Normalizar(CmbCategoria.Text)))
                 .Dato("Precio", Cambio(Plata(_producto.Precio), Plata(precio)))
-                .Dato("Precio mayorista", Cambio(Plata(_producto.PrecioMayorista), Plata(mayorista)))
-                .Dato("Mayorista desde", Cambio(_producto.CantidadMayorista?.ToString() ?? "-", desde?.ToString() ?? "-"))
                 .Dato("Costo", Cambio(Plata(_producto.Costo), Plata(costo)))
                 .Dato("Stock mínimo", Cambio(_producto.StockMinimo.ToString(), minimo.ToString()))
                 .Aviso(precio != _producto.Precio ? "Los pedidos ya registrados conservan su precio." : null)
@@ -160,9 +134,7 @@ namespace Aplicacion_Distribuidora.Views
                     Categoria = CmbCategoria.Text,
                     Precio = precio,
                     StockMinimo = minimo,
-                    Costo = costo,
-                    PrecioMayorista = mayorista,
-                    CantidadMayorista = desde
+                    Costo = costo
                 });
             }
             catch (InvalidOperationException ex)

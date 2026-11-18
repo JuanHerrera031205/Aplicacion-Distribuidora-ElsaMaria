@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Aplicacion_Distribuidora.Tests
 {
-    // Listas de precios (minorista / mayorista / por cantidad) y costo de lo vendido
+    // Precio de venta (la empresa vende solo a precio minorista) y costo de lo vendido
     [Collection("BaseDeDatos")]
     public class ListasDePreciosTests
     {
@@ -17,108 +17,82 @@ namespace Aplicacion_Distribuidora.Tests
             _bd.Limpiar();
         }
 
-        private Producto ProductoConMayorista(decimal precio, decimal? mayorista, int? desde, decimal costo = 0, int stock = 100)
+        private Producto ProductoConCosto(decimal precio, decimal costo = 0, int stock = 100)
         {
             var producto = _bd.CrearProducto("A1", precio, stock);
             using var db = _bd.NuevoContexto();
             var p = db.Productos.Find(producto.Id);
-            p.PrecioMayorista = mayorista;
-            p.CantidadMayorista = desde;
             p.Costo = costo;
             db.SaveChanges();
             return p;
         }
 
-        private Cliente Cliente(string lista)
-        {
-            var cliente = _bd.CrearCliente("Ana", "Contado");
-            using var db = _bd.NuevoContexto();
-            db.Clientes.Find(cliente.Id).ListaPrecios = lista;
-            db.SaveChanges();
-            return db.Clientes.Find(cliente.Id);
-        }
-
-        [Theory]
-        [InlineData(false, 1, 100)]    // minorista, poca cantidad: precio de lista
-        [InlineData(false, 6, 80)]     // minorista que llega a la cantidad mayorista
-        [InlineData(true, 1, 80)]      // cliente mayorista: siempre mayorista
-        public void Precio_SegunListaYCantidad(bool mayorista, int cantidad, decimal esperado)
-        {
-            var p = new Producto { Precio = 100, PrecioMayorista = 80, CantidadMayorista = 6 };
-            Assert.Equal(esperado, ServicioPrecios.Precio(p, mayorista, cantidad));
-        }
-
         [Fact]
-        public void SinPrecioMayorista_TodosPaganElDeLista()
+        public void SeCobraSiempreElPrecioDeVenta_SinImportarLaCantidad()
         {
-            var p = new Producto { Precio = 100, CantidadMayorista = 6 };
-            Assert.Equal(100, ServicioPrecios.Precio(p, true, 50));
-        }
-
-        [Fact]
-        public void AlSumarUnidades_PasaAPrecioMayoristaYAlCambiarDeCliente_SeRecalcula()
-        {
-            var p = new Producto { Id = 1, Nombre = "Agua", Marca = "X", Precio = 100, PrecioMayorista = 80, CantidadMayorista = 6, Stock = 50 };
+            var p = new Producto { Id = 1, Nombre = "Agua", Marca = "X", Precio = 100, Stock = 50 };
             var lineas = new List<DetallePedidoTemp>();
 
             ServicioPedidos.AgregarProducto(lineas, p, 4);
             Assert.Equal(100, lineas[0].PrecioUnitario);
-            ServicioPedidos.AgregarProducto(lineas, p, 2);          // llega a 6
-            Assert.Equal(80, lineas[0].PrecioUnitario);
-            Assert.Equal(480, lineas[0].Subtotal);
-            Assert.True(lineas[0].EsPrecioMayorista);
-
-            ServicioPedidos.CambiarCantidad(lineas, 1, 3, 50);       // vuelve a menos de 6
+            ServicioPedidos.AgregarProducto(lineas, p, 20);
             Assert.Equal(100, lineas[0].PrecioUnitario);
+            Assert.Equal(2400, lineas[0].Subtotal);
 
-            ServicioPrecios.Recalcular(lineas, clienteMayorista: true);
-            Assert.Equal(80, lineas[0].PrecioUnitario);
-            Assert.Equal(240, lineas[0].Subtotal);
+            ServicioPedidos.CambiarCantidad(lineas, 1, 3, 50);
+            Assert.Equal(100, lineas[0].PrecioUnitario);
+            Assert.Equal(300, lineas[0].Subtotal);
         }
 
         [Fact]
-        public void Registrar_ClienteMayoristaPagaMayoristaYSeGuardaElCosto()
+        public void Registrar_GuardaElPrecioDeVentaYElCosto()
         {
             var vendedor = _bd.CrearVendedor("v");
-            var cliente = Cliente(ListasPrecios.Mayorista);
-            var producto = ProductoConMayorista(100, 80, null, costo: 55);
+            var cliente = _bd.CrearCliente("Ana", "Contado");
+            var producto = ProductoConCosto(100, costo: 55);
 
             var lineas = new List<DetallePedidoTemp>();
-            ServicioPedidos.AgregarProducto(lineas, producto, 2, clienteMayorista: true);
+            ServicioPedidos.AgregarProducto(lineas, producto, 2);
             int id;
             using (var db = _bd.NuevoContexto())
                 id = ServicioPedidos.Registrar(db, cliente.Id, vendedor.Id, "Retiro", lineas).Id;
 
             using var verificar = _bd.NuevoContexto();
             var detalle = verificar.DetallesPedido.Single(d => d.PedidoId == id);
-            Assert.Equal(80, detalle.PrecioUnitario);
+            Assert.Equal(100, detalle.PrecioUnitario);
             Assert.Equal(55, detalle.CostoUnitario);
-            Assert.Equal(160, verificar.Pedidos.Find(id).Total);
+            Assert.Equal(200, verificar.Pedidos.Find(id).Total);
         }
 
         [Fact]
-        public void Registrar_SiLaPantallaArmoElPrecioDeOtraLista_AvisaConElPrecioCorrecto()
+        public void Registrar_SiCambioElPrecioMientrasSeArmaba_AvisaConElPrecioNuevo()
         {
             var vendedor = _bd.CrearVendedor("v");
-            var cliente = Cliente(ListasPrecios.Minorista);
-            var producto = ProductoConMayorista(100, 80, null);
+            var cliente = _bd.CrearCliente("Ana", "Contado");
+            var producto = ProductoConCosto(100);
 
             var lineas = new List<DetallePedidoTemp>();
-            ServicioPedidos.AgregarProducto(lineas, producto, 2, clienteMayorista: true);   // armado como mayorista
+            ServicioPedidos.AgregarProducto(lineas, producto, 2);
+            using (var db = _bd.NuevoContexto())
+            {
+                db.Productos.Find(producto.Id).Precio = 120;
+                db.SaveChanges();
+            }
 
-            using var db = _bd.NuevoContexto();
+            using var registrar = _bd.NuevoContexto();
             var error = Assert.Throws<InvalidOperationException>(() =>
-                ServicioPedidos.Registrar(db, cliente.Id, vendedor.Id, "Retiro", lineas));
+                ServicioPedidos.Registrar(registrar, cliente.Id, vendedor.Id, "Retiro", lineas));
             Assert.Contains("Cambió el precio", error.Message);
-            Assert.Equal(100, lineas[0].PrecioUnitario);
+            Assert.Equal(120, lineas[0].PrecioUnitario);
+            Assert.Equal(240, lineas[0].Subtotal);
         }
 
         [Fact]
         public void ElCostoDeUnaVentaViejaNoCambiaSiDespuesSubeElCosto()
         {
             var vendedor = _bd.CrearVendedor("v");
-            var cliente = Cliente(ListasPrecios.Minorista);
-            var producto = ProductoConMayorista(100, null, null, costo: 60);
+            var cliente = _bd.CrearCliente("Ana", "Contado");
+            var producto = ProductoConCosto(100, costo: 60);
             var lineas = new List<DetallePedidoTemp>();
             ServicioPedidos.AgregarProducto(lineas, producto, 1);
             int id;
@@ -136,64 +110,14 @@ namespace Aplicacion_Distribuidora.Tests
         }
 
         [Fact]
-        public void EditarProducto_ValidaElPrecioMayorista()
+        public void ActualizarPrecios_CambiaElPrecioDeVenta()
         {
-            var producto = _bd.CrearProducto("A1", 100, 5);
-            DatosProducto Datos(decimal? mayorista, int? desde) => new DatosProducto
-            {
-                Nombre = producto.Nombre, Marca = producto.Marca, Categoria = "Otro", Precio = 100,
-                PrecioMayorista = mayorista, CantidadMayorista = desde, Costo = 50
-            };
-
-            using (var db = _bd.NuevoContexto())
-            {
-                Assert.Throws<InvalidOperationException>(() => ServicioProductos.Editar(db, producto.Id, Datos(120, null)));   // mayor que el de lista
-                Assert.Throws<InvalidOperationException>(() => ServicioProductos.Editar(db, producto.Id, Datos(null, 6)));    // cantidad sin precio
-                Assert.Throws<InvalidOperationException>(() => ServicioProductos.Editar(db, producto.Id, Datos(80, 1)));      // cantidad < 2
-                ServicioProductos.Editar(db, producto.Id, Datos(80, 6));
-            }
-
-            using var verificar = _bd.NuevoContexto();
-            var guardado = verificar.Productos.Find(producto.Id);
-            Assert.Equal(80, guardado.PrecioMayorista);
-            Assert.Equal(6, guardado.CantidadMayorista);
-            Assert.Equal(50, guardado.Costo);
-        }
-
-        [Fact]
-        public void ActualizarPrecios_TambienCambiaElMayorista()
-        {
-            var producto = ProductoConMayorista(1000, 800, 6);
+            var producto = ProductoConCosto(1000);
             using (var db = _bd.NuevoContexto())
                 ServicioProductos.ActualizarPrecios(db, new[] { producto.Id }, 10, 0);
 
             using var verificar = _bd.NuevoContexto();
-            var p = verificar.Productos.Find(producto.Id);
-            Assert.Equal(1100, p.Precio);
-            Assert.Equal(880, p.PrecioMayorista);
-        }
-
-        [Fact]
-        public void Cliente_GuardaSuListaDePrecios()
-        {
-            var datos = new DatosCliente
-            {
-                Nombre = "Ana", Apellido = "Gómez", DNI = "30111222",
-                Telefono = new Telefono { CodigoArea = "381", Numero = "4567890" },
-                Direccion = new Direccion { Calle = "San Martín", Numero = "100", Localidad = "San Miguel de Tucumán", Provincia = "Tucumán" },
-                TipoDeCliente = "Contado", ListaPrecios = ListasPrecios.Mayorista
-            };
-
-            Cliente cliente;
-            using (var db = _bd.NuevoContexto())
-                cliente = ServicioClientes.Registrar(db, datos);
-
-            using (var db = _bd.NuevoContexto())
-                Assert.Equal(ListasPrecios.Mayorista, db.Clientes.Find(cliente.Id).ListaPrecios);
-
-            datos.ListaPrecios = "Cualquiera";
-            using (var db = _bd.NuevoContexto())
-                Assert.Contains("Lista", Assert.Throws<DatosClienteInvalidos>(() => ServicioClientes.Modificar(db, cliente.Id, datos)).Errores.Keys);
+            Assert.Equal(1100, verificar.Productos.Find(producto.Id).Precio);
         }
     }
 

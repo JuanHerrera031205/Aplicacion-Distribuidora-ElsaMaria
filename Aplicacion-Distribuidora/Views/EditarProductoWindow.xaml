@@ -49,6 +49,8 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="14"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="Precio de venta" Style="{StaticResource EtiquetaCampo}"/>
@@ -56,38 +58,18 @@
                              vistas:FiltroEntrada.Tipo="Precio" TextChanged="TxtPrecio_TextChanged"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
+                    <TextBlock Text="Costo (por unidad)" Style="{StaticResource EtiquetaCampo}"/>
+                    <TextBox x:Name="TxtCosto" Style="{StaticResource CampoTexto}" MaxLength="15"
+                             vistas:FiltroEntrada.Tipo="Precio" TextChanged="TxtPrecio_TextChanged"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
                     <TextBlock Text="Stock mínimo" Style="{StaticResource EtiquetaCampo}"/>
                     <TextBox x:Name="TxtMinimo" Style="{StaticResource CampoTexto}" MaxLength="6"
                              vistas:FiltroEntrada.Tipo="Digitos"/>
                 </StackPanel>
             </Grid>
-
-            <Grid Margin="0,12,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="14"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="14"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="Costo (por unidad)" Style="{StaticResource EtiquetaCampo}"/>
-                    <TextBox x:Name="TxtCosto" Style="{StaticResource CampoTexto}" MaxLength="15"
-                             vistas:FiltroEntrada.Tipo="Precio" TextChanged="TxtPrecio_TextChanged"/>
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Text="Precio mayorista" Style="{StaticResource EtiquetaCampo}"/>
-                    <TextBox x:Name="TxtPrecioMayorista" Style="{StaticResource CampoTexto}" MaxLength="15"
-                             vistas:FiltroEntrada.Tipo="Precio" TextChanged="TxtPrecio_TextChanged"/>
-                </StackPanel>
-                <StackPanel Grid.Column="4">
-                    <TextBlock Text="Mayorista desde (u.)" Style="{StaticResource EtiquetaCampo}"/>
-                    <TextBox x:Name="TxtCantidadMayorista" Style="{StaticResource CampoTexto}" MaxLength="6"
-                             vistas:FiltroEntrada.Tipo="Digitos"/>
-                </StackPanel>
-            </Grid>
             <Expander Style="{StaticResource Ayuda}" Margin="0,6,0,0">
-                <TextBlock TextWrapping="Wrap" Text="Precio mayorista (opcional): se cobra a los clientes mayoristas y, si cargás &quot;desde&quot;, a cualquiera que lleve esa cantidad o más. El costo se actualiza solo en cada compra."/>
+                <TextBlock TextWrapping="Wrap" Text="El costo se actualiza solo en cada compra."/>
             </Expander>
             <TextBlock x:Name="TxtMargen" Foreground="#A8C08A" FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap"/>
 

@@ -23,7 +23,7 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,14">
             <TextBlock Text="Actualizar precios" Foreground="#8FB3A6" FontSize="20" FontWeight="Bold"/>
             <Expander Style="{StaticResource Ayuda}" Margin="0,4,0,0">
-                <TextBlock TextWrapping="Wrap" Text="Para cuando llega una lista de precios nueva: filtrá y marcá los productos (uno solo, una marca, una categoría...), elegí el porcentaje y cómo redondear. El precio mayorista (si tiene) cambia en el mismo porcentaje. Los pedidos ya registrados conservan su precio."/>
+                <TextBlock TextWrapping="Wrap" Text="Para cuando llega una lista de precios nueva: filtrá y marcá los productos (uno solo, una marca, una categoría...), elegí el porcentaje y cómo redondear. Los pedidos ya registrados conservan su precio."/>
             </Expander>
         </StackPanel>
 

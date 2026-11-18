@@ -97,7 +97,6 @@ namespace Aplicacion_Distribuidora.Views
                 .Dato("Teléfono", datos.Telefono.ToString())
                 .Dato("Dirección", datos.Direccion.ToString())
                 .Dato("Tipo de cliente", TextoPantalla.Mostrar(datos.TipoDeCliente))
-                .Dato("Lista de precios", datos.ListaPrecios)
                 .Boton(_clienteEditandoId == null ? "✔ Registrar cliente" : "✔ Guardar cambios")
                 .Pedir(this);
 
@@ -128,8 +127,7 @@ namespace Aplicacion_Distribuidora.Views
                 ["Depto"] = (TxtDepto, ErrDepto),
                 ["Localidad"] = (TxtLocalidad, ErrLocalidad),
                 ["Provincia"] = (CmbProvincia, ErrProvincia),
-                ["Tipo"] = (CmbFormaPago, ErrTipo),
-                ["Lista"] = (CmbListaPrecios, ErrLista)
+                ["Tipo"] = (CmbFormaPago, ErrTipo)
             };
 
             CmbProvincia.ItemsSource = ValidacionCliente.Provincias;
@@ -167,8 +165,7 @@ namespace Aplicacion_Distribuidora.Views
                 Localidad = TxtLocalidad.Text,
                 Provincia = CmbProvincia.SelectedItem as string ?? ""
             },
-            TipoDeCliente = (CmbFormaPago.SelectedItem as ComboBoxItem)?.Tag as string ?? "",
-            ListaPrecios = (CmbListaPrecios.SelectedItem as ComboBoxItem)?.Tag as string ?? ""
+            TipoDeCliente = (CmbFormaPago.SelectedItem as ComboBoxItem)?.Tag as string ?? ""
         };
 
         private Telefono LeerTelefono() => new Telefono
@@ -290,8 +287,6 @@ namespace Aplicacion_Distribuidora.Views
 
             CmbFormaPago.SelectedItem = CmbFormaPago.Items.Cast<ComboBoxItem>()
                 .FirstOrDefault(i => (string)i.Tag == cliente.FormaDePago);
-            CmbListaPrecios.SelectedItem = CmbListaPrecios.Items.Cast<ComboBoxItem>()
-                .FirstOrDefault(i => (string)i.Tag == cliente.ListaPrecios) ?? CmbListaPrecios.Items[0];
 
             TxtTituloFormulario.Text = $"Modificar cliente: {cliente.Nombre} {cliente.Apellido}";
             BtnGuardar.Content = "✔ Guardar cambios";
@@ -322,7 +317,6 @@ namespace Aplicacion_Distribuidora.Views
             ChkCelular.IsChecked = true;
             CmbProvincia.SelectedItem = null;
             CmbFormaPago.SelectedItem = null;
-            CmbListaPrecios.SelectedIndex = 0;
             MostrarErrores(new Dictionary<string, string>());
             TxtMensaje.Visibility = Visibility.Collapsed;
 
